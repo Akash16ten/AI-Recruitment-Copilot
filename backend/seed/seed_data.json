@@ -1,0 +1,275 @@
+{
+  "_note": "All people, companies, institutions and contact details in this file are fictional.",
+  "users": [
+    {
+      "email": "recruiter@acevector.demo",
+      "password": "Recruiter@123",
+      "role": "recruiter",
+      "full_name": "Riya Kapoor"
+    },
+    {
+      "email": "candidate1@demo.com",
+      "password": "Candidate@123",
+      "role": "candidate",
+      "full_name": "Sneha Reddy",
+      "candidate_code": "CAND-004"
+    },
+    {
+      "email": "candidate2@demo.com",
+      "password": "Candidate@123",
+      "role": "candidate",
+      "full_name": "Meera Joshi",
+      "candidate_code": "CAND-010"
+    }
+  ],
+  "jobs": [
+    {
+      "title": "Backend Engineer (Python)",
+      "department": "Engineering",
+      "location": "Bengaluru (Hybrid)",
+      "description": "We are looking for a Backend Engineer to design, build and maintain the Python services that power our hiring platform. You will own REST APIs built with FastAPI, model data in relational databases using SQL, and work closely with the frontend and data teams to ship reliable features every sprint. Day to day, you will write clean, well-tested code, review pull requests, and keep our services fast and observable in production. Our stack runs in Docker containers deployed on AWS, with PostgreSQL as the primary database and Redis for caching and background queues.\n\nWhat you will do: build and version REST API endpoints; design schemas and write efficient SQL queries; write unit tests and keep coverage healthy; follow Git-based workflows with code review; and help troubleshoot production issues as part of a shared on-call rotation.\n\nYou should have at least 2 years of professional backend experience with Python and a bachelor's degree in computer science or a related field. Experience with Docker, AWS, PostgreSQL, Redis and unit testing frameworks such as pytest is a strong plus.",
+      "required_skills": ["python", "fastapi", "sql", "rest api", "git"],
+      "preferred_skills": ["docker", "aws", "postgresql", "redis", "unit testing"],
+      "min_experience_years": 2,
+      "education_level": "bachelor"
+    },
+    {
+      "title": "Data Analyst",
+      "department": "Analytics",
+      "location": "Gurugram (Hybrid)",
+      "description": "We are hiring a Data Analyst to turn product and business data into clear, actionable insight. You will partner with product managers, marketing and operations to define metrics, answer questions with data, and build dashboards that teams rely on every week. You will write SQL to pull and shape data from our warehouse, use Python for analysis and automation, and present findings in a way that non-technical stakeholders can act on.\n\nWhat you will do: build and maintain recurring reports in Excel and BI tools; create clear data visualizations and dashboards; apply statistics to separate real trends from noise; analyse experiments and recommend next steps; and document metric definitions so everyone works from the same numbers.\n\nYou should have at least 1 year of experience in an analytics role and a bachelor's degree in statistics, mathematics, economics, computer science or a related field. Hands-on experience with Power BI or Tableau, pandas, and A/B testing is a strong plus. Curiosity, attention to detail and the ability to explain numbers simply matter as much as technical skill.",
+      "required_skills": ["sql", "python", "excel", "data visualization", "statistics"],
+      "preferred_skills": ["power bi", "tableau", "pandas", "a/b testing"],
+      "min_experience_years": 1,
+      "education_level": "bachelor"
+    }
+  ],
+  "candidates": [
+    {
+      "candidate_code": "CAND-001",
+      "name": "Aarav Sharma",
+      "email": "aarav.sharma@example.com",
+      "location": "Bengaluru",
+      "years_experience": 4.5,
+      "education": {"degree": "B.Tech", "field": "Computer Science", "institution": "Deccan Institute of Technology", "year": 2020},
+      "skills": ["Python", "FastAPI", "SQL", "REST", "Git", "Docker", "AWS", "Postgres", "Redis", "pytest"],
+      "projects": [
+        {
+          "title": "Payments Reconciliation Service",
+          "description": "Built a FastAPI service that reconciles daily settlement files against ledger entries in PostgreSQL, with Redis queues for retries. Containerised with Docker and deployed on AWS ECS.",
+          "tech": ["FastAPI", "PostgreSQL", "Redis", "Docker", "AWS"]
+        },
+        {
+          "title": "Internal Auth Gateway",
+          "description": "Designed a REST API gateway in Python that handles token-based login for 12 internal tools, with pytest unit tests covering 90% of the code.",
+          "tech": ["Python", "REST API", "pytest"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-002",
+      "name": "Priya Nair",
+      "email": "priya.nair@example.com",
+      "location": "Kochi",
+      "years_experience": 6.0,
+      "education": {"degree": "M.Tech", "field": "Software Engineering", "institution": "Malabar College of Engineering", "year": 2018},
+      "skills": ["Python", "FastAPI", "PostgreSQL", "REST API", "Git", "Docker", "Kubernetes", "AWS"],
+      "projects": [
+        {
+          "title": "Logistics Tracking Platform",
+          "description": "Led a team of four building Python services with FastAPI for shipment tracking. Wrote complex SQL queries with window functions for delivery-time reports and added unit testing with pytest to every service.",
+          "tech": ["Python", "FastAPI", "SQL", "pytest"]
+        },
+        {
+          "title": "Cache Layer Migration",
+          "description": "Introduced Redis caching in front of the order API, cutting p95 latency from 800 ms to 120 ms.",
+          "tech": ["Redis", "Python"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-003",
+      "name": "Rohan Mehta",
+      "email": "rohan.mehta@example.com",
+      "location": "Pune",
+      "years_experience": 3.0,
+      "education": {"degree": "B.E.", "field": "Information Technology", "institution": "Sahyadri College of Engineering", "year": 2021},
+      "skills": ["Py", "FastAPI", "MySQL", "SQL", "REST API", "Git", "Docker", "Unit Testing"],
+      "projects": [
+        {
+          "title": "Inventory Sync API",
+          "description": "Built REST endpoints with FastAPI to sync warehouse stock across three marketplaces, deployed as AWS Lambda functions behind an API gateway.",
+          "tech": ["FastAPI", "AWS Lambda"]
+        },
+        {
+          "title": "Rate Limiter Library",
+          "description": "Open-source Python rate limiter backed by Redis, adopted by two internal teams.",
+          "tech": ["Python", "Redis"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-004",
+      "name": "Sneha Reddy",
+      "email": "candidate1@demo.com",
+      "location": "Hyderabad",
+      "years_experience": 2.5,
+      "education": {"degree": "BCA", "field": "Computer Applications", "institution": "Golconda College of Computer Applications", "year": 2021},
+      "skills": ["Python", "Django", "SQL", "REST", "Git", "PostgreSQL", "Excel"],
+      "projects": [
+        {
+          "title": "Clinic Appointment System",
+          "description": "Django REST backend for a chain of five clinics, with PostgreSQL storage and a Docker-based local setup.",
+          "tech": ["Django", "PostgreSQL", "Docker"]
+        },
+        {
+          "title": "Weekly Sales Reports",
+          "description": "Automated weekly sales reports with Python and pandas, replacing a manual Excel process for the sales team.",
+          "tech": ["Python", "pandas", "Excel"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-005",
+      "name": "Vikram Singh",
+      "email": "vikram.singh@example.com",
+      "location": "Jaipur",
+      "years_experience": 1.5,
+      "education": {"degree": "B.Tech", "field": "Electronics and Communication", "institution": "Aravali Institute of Engineering", "year": 2023},
+      "skills": ["Python", "Flask", "SQL", "Git", "Redis", "Statistics"],
+      "projects": [
+        {
+          "title": "URL Shortener Rewrite",
+          "description": "Side project: rebuilt a Flask URL shortener in FastAPI with REST endpoints and Redis for hit counters.",
+          "tech": ["FastAPI", "Redis"]
+        },
+        {
+          "title": "Sensor Data Analysis",
+          "description": "Analysed IoT sensor readings with Python and basic statistics to flag faulty devices before field failures.",
+          "tech": ["Python", "Statistics"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-006",
+      "name": "Ananya Iyer",
+      "email": "ananya.iyer@example.com",
+      "location": "Chennai",
+      "years_experience": 5.0,
+      "education": {"degree": "MCA", "field": "Computer Applications", "institution": "Coromandel Institute of Management and Technology", "year": 2019},
+      "skills": ["Java", "Spring Boot", "SQL", "REST API", "Git", "Docker", "AWS", "Postgres", "JUnit"],
+      "projects": [
+        {
+          "title": "Loan Origination Service",
+          "description": "Spring Boot service for processing loan applications, backed by PostgreSQL and deployed with Docker on AWS.",
+          "tech": ["Java", "Spring Boot", "PostgreSQL", "Docker", "AWS"]
+        },
+        {
+          "title": "Ops Automation Scripts",
+          "description": "Wrote Python scripts to automate log cleanup and daily status-report emails for the operations team.",
+          "tech": ["Python"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-007",
+      "name": "Karthik Menon",
+      "email": "karthik.menon@example.com",
+      "location": "Mumbai",
+      "years_experience": 3.5,
+      "education": {"degree": "B.Sc", "field": "Computer Science", "institution": "Konkan College of Science", "year": 2020},
+      "skills": ["Node", "JS", "Express", "REST", "MongoDB", "Git", "Docker", "Python"],
+      "projects": [
+        {
+          "title": "Food Delivery Backend",
+          "description": "Node.js and Express REST API with MongoDB for a cloud-kitchen startup, containerised with Docker.",
+          "tech": ["Node.js", "Express", "MongoDB", "Docker"]
+        },
+        {
+          "title": "Finance Reporting Service",
+          "description": "Small Python service exposing SQL-based reports over REST for the finance team.",
+          "tech": ["Python", "SQL"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-008",
+      "name": "Ishita Banerjee",
+      "email": "ishita.banerjee@example.com",
+      "location": "Kolkata",
+      "years_experience": 0.0,
+      "education": {"degree": "B.Tech", "field": "Computer Science", "institution": "Hooghly Institute of Technology", "year": 2025},
+      "skills": ["C", "C++", "Java", "HTML", "Python"],
+      "projects": [
+        {
+          "title": "College Library App",
+          "description": "Final-year project: a Java desktop app for issuing and returning library books, with a MySQL database.",
+          "tech": ["Java", "MySQL"]
+        },
+        {
+          "title": "Weather CLI",
+          "description": "Python command-line tool that fetches and summarises weather data from a public API.",
+          "tech": ["Python"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-009",
+      "name": "Arjun Patel",
+      "email": "arjun.patel@example.com",
+      "location": "Ahmedabad",
+      "years_experience": 4.0,
+      "education": {"degree": "Diploma", "field": "Computer Engineering", "institution": "Sabarmati Polytechnic", "year": 2019},
+      "skills": ["React", "JS", "TypeScript", "HTML", "CSS", "Redux", "Figma", "Git"],
+      "projects": [
+        {
+          "title": "E-commerce Storefront",
+          "description": "React and TypeScript storefront consuming REST APIs, with Redux for cart and session state.",
+          "tech": ["React", "TypeScript", "Redux"]
+        },
+        {
+          "title": "Component Design System",
+          "description": "Built a reusable component library from Figma designs, used across three customer-facing products.",
+          "tech": ["React", "Figma", "CSS"]
+        }
+      ]
+    },
+    {
+      "candidate_code": "CAND-010",
+      "name": "Meera Joshi",
+      "email": "candidate2@demo.com",
+      "location": "Indore",
+      "years_experience": 3.0,
+      "education": {"degree": "B.Sc", "field": "Statistics", "institution": "Malwa University", "year": 2021},
+      "skills": ["Excel", "Power BI", "Tableau", "SQL", "Statistics", "Data Visualization", "A/B Testing"],
+      "projects": [
+        {
+          "title": "Subscription Churn Analysis",
+          "description": "Used Python and pandas to analyse subscription churn and built a Power BI dashboard tracking retention cohorts.",
+          "tech": ["Python", "pandas", "Power BI"]
+        },
+        {
+          "title": "Checkout Pricing Experiment",
+          "description": "Designed and analysed an A/B test on checkout pricing, using significance tests to recommend the winning variant.",
+          "tech": ["A/B Testing", "Statistics"]
+        }
+      ]
+    }
+  ],
+  "applications": [
+    {"candidate_code": "CAND-001", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-002", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-003", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-004", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-005", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-006", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-007", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-008", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-009", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-010", "job_title": "Backend Engineer (Python)"},
+    {"candidate_code": "CAND-004", "job_title": "Data Analyst"},
+    {"candidate_code": "CAND-005", "job_title": "Data Analyst"},
+    {"candidate_code": "CAND-008", "job_title": "Data Analyst"},
+    {"candidate_code": "CAND-010", "job_title": "Data Analyst"}
+  ]
+}

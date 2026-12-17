@@ -1,0 +1,29 @@
+# Render Blueprint: deploys the FastAPI backend (free plan).
+# Render dashboard -> New -> Blueprint -> pick this repo. You'll be asked for the sync:false values.
+#
+# Storage: SQLite on the free plan's ephemeral disk. Data is wiped on every deploy/restart and
+# SEED_ON_STARTUP re-creates the fictional demo data, which is fine for a demo.
+services:
+  - type: web
+    name: ai-recruitment-copilot-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.3
+      - key: JWT_SECRET
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: SHOW_DEMO_CREDENTIALS
+        value: "true"
+      - key: CORS_ORIGINS
+        sync: false

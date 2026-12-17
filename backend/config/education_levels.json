@@ -1,0 +1,52 @@
+{
+  "levels": {
+    "diploma": 1,
+    "bachelor": 2,
+    "master": 3,
+    "phd": 4
+  },
+  "level_names": {
+    "diploma": "Diploma",
+    "bachelor": "Bachelor's",
+    "master": "Master's",
+    "phd": "PhD"
+  },
+  "degree_aliases": {
+    "diploma": "diploma",
+    "polytechnic diploma": "diploma",
+    "pg diploma": "diploma",
+    "bachelor": "bachelor",
+    "b.tech": "bachelor",
+    "btech": "bachelor",
+    "b.e.": "bachelor",
+    "b.e": "bachelor",
+    "be": "bachelor",
+    "b.sc": "bachelor",
+    "b.sc.": "bachelor",
+    "bsc": "bachelor",
+    "bca": "bachelor",
+    "b.com": "bachelor",
+    "bcom": "bachelor",
+    "bba": "bachelor",
+    "ba": "bachelor",
+    "b.a.": "bachelor",
+    "master": "master",
+    "m.tech": "master",
+    "mtech": "master",
+    "m.e.": "master",
+    "me": "master",
+    "m.sc": "master",
+    "m.sc.": "master",
+    "msc": "master",
+    "mca": "master",
+    "mba": "master",
+    "ms": "master",
+    "m.s.": "master",
+    "ma": "master",
+    "m.a.": "master",
+    "phd": "phd",
+    "ph.d": "phd",
+    "ph.d.": "phd",
+    "doctorate": "phd"
+  }
+}

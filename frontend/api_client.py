@@ -1,0 +1,250 @@
+"""The only place the frontend talks HTTP. Every call goes to the FastAPI backend."""
+
+import os
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+import requests
+import streamlit as st
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+
+TIMEOUT_SECONDS = 60  # generous: a sleeping free-tier backend can take up to a minute to wake up
+CACHE_TTL_SECONDS = 30
+
+_DEFAULT_MESSAGES = {
+    401: "Please sign in again.",
+    403: "You don't have access to this.",
+    404: "We couldn't find what you were looking for.",
+    422: "Some of the details entered are not valid. Please check and try again.",
+}
+
+
+class ApiError(Exception):
+    """A user-friendly error message, plus the HTTP status when there was one."""
+
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        super().__init__(message)
+        self.message = message
+        self.status_code = status_code
+
+
+def _base_url() -> str:
+    url = os.getenv("API_BASE_URL")
+    if not url:
+        try:
+            url = st.secrets.get("API_BASE_URL")
+        except FileNotFoundError:  # no secrets.toml present
+            url = None
+    if not url:
+        raise ApiError("The app isn't set up yet (server address missing). Please contact the administrator.")
+    return url.rstrip("/")
+
+
+def _friendly_message(response: requests.Response) -> str:
+    detail = None
+    if 400 <= response.status_code < 500:
+        try:
+            detail = response.json().get("detail")
+        except ValueError:
+            pass
+    if isinstance(detail, str):
+        return detail
+    return _DEFAULT_MESSAGES.get(
+        response.status_code, "Something went wrong on our side. Please try again in a moment."
+    )
+
+
+def _request(method: str, path: str, token: str | None = None, raw: bool = False, **kwargs: Any) -> Any:
+    """JSON body by default; raw=True returns the Response (e.g. for file downloads)."""
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
+    try:
+        response = requests.request(
+            method, f"{_base_url()}{path}", headers=headers, timeout=TIMEOUT_SECONDS, **kwargs
+        )
+    except requests.Timeout:
+        raise ApiError("The server is taking a while to respond (it may be waking up). Please try again in a minute.") from None
+    except requests.RequestException:
+        raise ApiError("We couldn't reach the server. Please try again in a moment.") from None
+    if not response.ok:
+        raise ApiError(_friendly_message(response), response.status_code)
+    return response if raw else response.json()
+
+
+def start_wake_up() -> dict[str, Any]:
+    """Ping /health once in a background thread so a sleeping server starts waking up early.
+
+    Returns a status dict ({"done", "started"}) that the thread flips to done; errors are ignored.
+    """
+    status: dict[str, Any] = {"done": False, "started": time.monotonic()}
+    try:
+        url = f"{_base_url()}/health"  # read settings here, on the script thread
+    except ApiError:
+        status["done"] = True
+        return status
+
+    def ping() -> None:
+        try:
+            requests.get(url, timeout=TIMEOUT_SECONDS)
+        except requests.RequestException:
+            pass
+        finally:
+            status["done"] = True
+
+    threading.Thread(target=ping, daemon=True).start()
+    return status
+
+
+def login(email: str, password: str) -> dict[str, Any]:
+    """Returns {"access_token", "token_type", "user": {id, email, role, full_name}}."""
+    return _request("POST", "/auth/login", json={"email": email, "password": password})
+
+
+def get_me(token: str) -> dict[str, Any]:
+    return _request("GET", "/auth/me", token=token)
+
+
+def get_demo_credentials() -> list[dict[str, str]]:
+    return _request("GET", "/auth/demo-credentials")
+
+
+# ---------- Recruiter (cached briefly; keyed by token + ids) ----------
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def list_jobs(token: str) -> list[dict[str, Any]]:
+    return _request("GET", "/jobs", token=token)
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def get_job_ranking(token: str, job_id: int) -> dict[str, Any]:
+    """Returns {"job": {... weights, education_label, skill_labels}, "rows": [ranked applicants]}."""
+    return _request("GET", f"/jobs/{job_id}/ranking", token=token)
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def get_application(token: str, application_id: int) -> dict[str, Any]:
+    """Returns the candidate profile, job, full score breakdown and status details."""
+    return _request("GET", f"/applications/{application_id}", token=token)
+
+
+def update_application_status(token: str, application_id: int, status: str) -> dict[str, Any]:
+    result = _request(
+        "PATCH", f"/applications/{application_id}/status", token=token, json={"status": status}
+    )
+    get_job_ranking.clear()
+    get_application.clear()
+    export_csv.clear()
+    return result
+
+
+def generate_questions(token: str, application_id: int, regenerate: bool = False) -> dict[str, Any]:
+    """3 suggested interview questions; returns {questions, source: "ai"|"template", generated_at}."""
+    result = _request(
+        "POST",
+        f"/applications/{application_id}/questions",
+        token=token,
+        params={"regenerate": str(regenerate).lower()},
+    )
+    get_application.clear()
+    return result
+
+
+def create_candidate(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    result = _request("POST", "/candidates", token=token, json=payload)
+    get_job_ranking.clear()
+    export_csv.clear()
+    return result
+
+
+@st.cache_data(ttl=CACHE_TTL_SECONDS, show_spinner=False)
+def export_csv(token: str, job_id: int, statuses: tuple[str, ...]) -> tuple[bytes, str]:
+    """(CSV bytes, suggested filename) for applicants with the given statuses."""
+    response = _request(
+        "GET", f"/jobs/{job_id}/export.csv", token=token, raw=True, params=[("status", s) for s in statuses]
+    )
+    disposition = response.headers.get("Content-Disposition", "")
+    filename = disposition.split('filename="', 1)[-1].rstrip('"') if 'filename="' in disposition else "shortlist.csv"
+    return response.content, filename
+
+
+# ---------- Job management (recruiter) ----------
+def _clear_job_caches() -> None:
+    list_jobs.clear()
+    get_job_ranking.clear()
+    get_application.clear()
+    export_csv.clear()
+
+
+def list_jobs_for_management(token: str) -> list[dict[str, Any]]:
+    """Every job (open and closed) with its weights and applicant count."""
+    return _request("GET", "/jobs/manage", token=token)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def get_job_form_options(token: str) -> dict[str, Any]:
+    """{skills: [{value, label}], education_levels: [{value, label}], default_weights, criteria}."""
+    return _request("GET", "/jobs/form-options", token=token)
+
+
+def create_job(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    result = _request("POST", "/jobs", token=token, json=payload)
+    _clear_job_caches()
+    get_job_form_options.clear()
+    return result
+
+
+def update_job(token: str, job_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    result = _request("PUT", f"/jobs/{job_id}", token=token, json=payload)
+    _clear_job_caches()
+    get_job_form_options.clear()
+    return result
+
+
+def set_job_open(token: str, job_id: int, is_open: bool) -> dict[str, Any]:
+    result = _request("PATCH", f"/jobs/{job_id}/active", token=token, json={"is_active": is_open})
+    _clear_job_caches()
+    return result
+
+
+# ---------- Shared ----------
+def parse_resume(token: str, filename: str, content: bytes) -> dict[str, Any]:
+    """Returns {"draft": {...}, "raw_text": str, "source": "ai"|"template"}. Nothing is saved."""
+    return _request(
+        "POST", "/resume/parse", token=token, files={"file": (filename, content, "application/pdf")}
+    )
+
+
+# ---------- Candidate portal ----------
+def register(email: str, password: str, full_name: str) -> dict[str, Any]:
+    """Creates a candidate account; returns the same shape as login()."""
+    return _request(
+        "POST", "/auth/register", json={"email": email, "password": password, "full_name": full_name}
+    )
+
+
+def get_my_profile(token: str) -> dict[str, Any] | None:
+    """The candidate's own profile, or None if they haven't created one yet."""
+    try:
+        return _request("GET", "/me/profile", token=token)
+    except ApiError as err:
+        if err.status_code == 404:
+            return None
+        raise
+
+
+def save_my_profile(token: str, payload: dict[str, Any]) -> dict[str, Any]:
+    return _request("PUT", "/me/profile", token=token, json=payload)
+
+
+def list_open_jobs(token: str) -> list[dict[str, Any]]:
+    return _request("GET", "/me/jobs", token=token)
+
+
+def apply_to_job(token: str, job_id: int) -> dict[str, Any]:
+    return _request("POST", "/me/applications", token=token, json={"job_id": job_id})
+
+
+def list_my_applications(token: str) -> list[dict[str, Any]]:
+    return _request("GET", "/me/applications", token=token)

@@ -1,0 +1,4 @@
+{
+  "description_match_blocklist": ["rest", "node", "stats", "mongo"],
+  "max_blocked_alias_length": 3
+}

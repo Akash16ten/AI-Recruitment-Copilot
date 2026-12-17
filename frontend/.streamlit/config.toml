@@ -1,0 +1,15 @@
+# KEEP IN SYNC: this file exists twice, at .streamlit/config.toml (repo root, used by
+# Streamlit Community Cloud) and frontend/.streamlit/config.toml (used when running
+# `streamlit run app.py` from frontend/). Change both together.
+
+[client]
+# Never show stack traces to end users.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[theme]
+primaryColor = "#2563eb"
+
+[server]
+# Matches RESUME_MAX_MB on the backend (the backend still enforces its own limit).
+maxUploadSize = 5

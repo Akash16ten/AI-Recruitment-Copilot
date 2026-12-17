@@ -1,0 +1,17 @@
+{
+  "mysql": ["sql"],
+  "postgresql": ["sql"],
+  "sqlite": ["sql"],
+  "fastapi": ["rest api", "python"],
+  "flask": ["rest api", "python"],
+  "django": ["rest api", "python"],
+  "express": ["rest api", "node.js"],
+  "spring boot": ["rest api", "java"],
+  "pytest": ["unit testing", "python"],
+  "unittest": ["unit testing", "python"],
+  "junit": ["unit testing", "java"],
+  "aws lambda": ["aws"],
+  "pandas": ["python"],
+  "power bi": ["data visualization"],
+  "tableau": ["data visualization"]
+}

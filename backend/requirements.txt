@@ -1,0 +1,14 @@
+fastapi==0.168.1
+uvicorn[standard]==0.58.0
+SQLAlchemy==2.1.10
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+bcrypt==5.1.0
+google-genai==3.11.1
+pypdf==7.4.0
+python-multipart==0.0.34
+
+# tests
+pytest==9.2.0
+httpx2==2.18.1

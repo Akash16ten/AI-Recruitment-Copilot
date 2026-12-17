@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local config & data
+.env
+*.db
+*.sqlite3
+# Streamlit secrets, wherever they are (frontend/.streamlit/ and the root .streamlit/)
+secrets.toml
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
