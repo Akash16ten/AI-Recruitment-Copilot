@@ -17,6 +17,7 @@ from api_client import (
     update_application_status,
 )
 from recruiter_offer_ui import render_offer_tab
+from recruiter_onboarding_ui import render_onboarding_tab
 from session_utils import render_recruiter_notice, render_sidebar, require_role, sign_out
 
 REVIEW_STATUSES = ["New", "Shortlisted", "Hold", "Rejected"]  # set by hand in "Your decision"
@@ -266,6 +267,8 @@ def render_candidate_detail(application_id: int, token: str) -> None:
     tab_names = ["Match & decision"]
     if detail["status"] in ("Shortlisted", *OFFER_STATUSES):
         tab_names.append("Offer")
+    if detail["status"] in ("Offered", "Hired"):
+        tab_names.append("Onboarding")
     tabs = dict(zip(tab_names, st.tabs(tab_names)))
     with tabs["Match & decision"]:
         profile_col, score_col = st.columns([1, 1])
@@ -280,6 +283,9 @@ def render_candidate_detail(application_id: int, token: str) -> None:
     if "Offer" in tabs:
         with tabs["Offer"]:
             render_offer_tab(detail, token)
+    if "Onboarding" in tabs:
+        with tabs["Onboarding"]:
+            render_onboarding_tab(detail, token)
 
 
 # ---------- Compare (reuses the application detail; no new scoring) ----------

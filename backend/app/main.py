@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import Base, SessionLocal, engine
-from app.routers import applications, auth, candidates, jobs, me, offers, resume
+from app.routers import applications, auth, candidates, jobs, me, offers, onboarding, resume
 from app.services.scoring import InvalidWeightsError
 from seed.seed import seed_if_empty
 
@@ -42,6 +42,7 @@ app.include_router(applications.router)
 app.include_router(resume.router)
 app.include_router(me.router)
 app.include_router(offers.router)
+app.include_router(onboarding.router)
 
 
 @app.exception_handler(InvalidWeightsError)

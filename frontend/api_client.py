@@ -1,5 +1,6 @@
 """The only place the frontend talks HTTP. Every call goes to the FastAPI backend."""
 
+import json
 import os
 import threading
 import time
@@ -294,3 +295,64 @@ def accept_my_offer(token: str, offer_id: int) -> dict[str, Any]:
 
 def decline_my_offer(token: str, offer_id: int, reason: str) -> dict[str, Any]:
     return _request("POST", f"/me/offers/{offer_id}/decline", token=token, json={"reason": reason})
+
+
+# ---------- Onboarding ----------
+def get_onboarding(token: str, application_id: int) -> dict[str, Any]:
+    """Recruiter view: {offer, tasks, pre_onboarding_progress, candidate_progress, ...}."""
+    return _request("GET", f"/applications/{application_id}/onboarding", token=token)
+
+
+def add_onboarding_task(token: str, application_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return _request("POST", f"/applications/{application_id}/onboarding/tasks", token=token, json=payload)
+
+
+def suggest_onboarding_tasks(token: str, application_id: int) -> dict[str, Any]:
+    """{suggestions: [...], source: "ai"|"template"}. Nothing is saved."""
+    return _request("POST", f"/applications/{application_id}/onboarding/suggestions", token=token)
+
+
+def update_onboarding_task(token: str, task_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return _request("PATCH", f"/onboarding/tasks/{task_id}", token=token, json=payload)
+
+
+def delete_onboarding_task(token: str, task_id: int) -> None:
+    _request("DELETE", f"/onboarding/tasks/{task_id}", token=token, raw=True)
+
+
+def verify_onboarding_task(token: str, task_id: int) -> dict[str, Any]:
+    return _request("POST", f"/onboarding/tasks/{task_id}/verify", token=token)
+
+
+def request_task_changes(token: str, task_id: int, comment: str) -> dict[str, Any]:
+    return _request("POST", f"/onboarding/tasks/{task_id}/request-changes", token=token, json={"comment": comment})
+
+
+def complete_hr_task(token: str, task_id: int) -> dict[str, Any]:
+    return _request("POST", f"/onboarding/tasks/{task_id}/complete", token=token)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def onboarding_task_file(token: str, task_id: int, version: str) -> bytes:
+    """The candidate's uploaded document. `version` (file name + status) keys the cache."""
+    return _request("GET", f"/onboarding/tasks/{task_id}/file", token=token, raw=True).content
+
+
+def get_my_onboarding(token: str) -> dict[str, Any] | None:
+    """The candidate's own checklist, or None before they've accepted an offer."""
+    return _request("GET", "/me/onboarding", token=token)
+
+
+def submit_my_task(
+    token: str,
+    task_id: int,
+    note: str = "",
+    form_answers: dict[str, str] | None = None,
+    acknowledged: bool = False,
+    file: tuple[str, bytes, str] | None = None,
+) -> dict[str, Any]:
+    data = {"note": note, "acknowledged": str(acknowledged).lower()}
+    if form_answers is not None:
+        data["form_answers"] = json.dumps(form_answers)
+    files = {"file": file} if file else None
+    return _request("POST", f"/me/onboarding/tasks/{task_id}/submit", token=token, data=data, files=files)

@@ -14,6 +14,7 @@ source="template"; successful AI output is marked source="ai".
 
 import json
 import logging
+import re
 from collections.abc import Callable
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -21,10 +22,12 @@ from typing import Any, Literal, TypeVar
 
 from pydantic import BaseModel
 
-from app.config import get_settings
+from app.config import get_settings, load_json_config
 from app.labels import skill_label
 from app.schemas import (
     InterviewQuestion,
+    TaskSuggestion,
+    TaskSuggestionSet,
     InterviewQuestionSet,
     ResumeDraft,
     ScoreResult,
@@ -289,3 +292,57 @@ Rules:
 def parse_resume_with_ai(text: str, fallback: Callable[[], ResumeDraft]) -> tuple[ResumeDraft, Source]:
     prompt = _RESUME_RULES + "\nResume text:\n" + text[:MAX_RESUME_CHARS]
     return _ai_or_fallback(prompt, ResumeDraft, fallback=fallback)
+
+
+# ---------- Role-specific onboarding tasks (suggestions only; a recruiter picks which to add) ----------
+MAX_TASK_SUGGESTIONS = 3
+_TASK_RULES = """You help HR prepare a new hire's pre-onboarding checklist.
+Suggest up to 3 EXTRA tasks specific to this role that are NOT already in the existing checklist.
+Rules:
+- Practical preparation only (accounts to create, tools to install, short reading). No legal,
+  financial, medical or personal-data requests (never ask for bank, ID or health details).
+- Use only the job facts below. Keep titles short (under 12 words) and descriptions to one sentence.
+- category is one of: Documents, Forms, Policies, IT Setup, Learning, Day 1.
+- owner is "candidate" (the new hire does it) or "hr" (HR/IT does it).
+- due_offset_days is relative to the joining date (negative = before joining), between -30 and 30.
+"""
+
+
+def _task_facts(job: Any, designation: str, existing_titles: list[str]) -> dict[str, Any]:
+    return {
+        "job_title": job.title,
+        "designation": designation,
+        "department": job.department,
+        "description": job.description[:MAX_JOB_DESCRIPTION_CHARS],
+        "required_skills": [skill_label(s) for s in job.required_skills],
+        "existing_checklist": existing_titles,
+    }
+
+
+def template_task_suggestions(job: Any, existing_titles: list[str]) -> TaskSuggestionSet:
+    """Fallback: tasks from config/role_task_suggestions.json whose keywords match the job."""
+    config = load_json_config("role_task_suggestions.json")
+
+    def hits(rule: dict[str, Any], text: str) -> int:
+        return sum(bool(re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text.lower())) for k in rule["keywords"])
+
+    # Best-matching rule first; a keyword in the job title counts more than one in the description.
+    scored = sorted(
+        ((3 * hits(rule, job.title) + hits(rule, job.description), i, rule) for i, rule in enumerate(config["rules"])),
+        key=lambda item: (-item[0], item[1]),
+    )
+    tasks = [task for score, _, rule in scored if score > 0 for task in rule["tasks"]] or config["default"]
+    taken = {t.lower() for t in existing_titles}
+    fresh = [TaskSuggestion(**t) for t in tasks if t["title"].lower() not in taken]
+    return TaskSuggestionSet(tasks=fresh[:MAX_TASK_SUGGESTIONS])
+
+
+def suggest_onboarding_tasks(job: Any, designation: str, existing_titles: list[str]) -> tuple[TaskSuggestionSet, Source]:
+    prompt = _TASK_RULES + "\nFacts:\n" + json.dumps(_task_facts(job, designation, existing_titles), indent=1)
+    taken = {t.lower() for t in existing_titles}
+    return _ai_or_fallback(
+        prompt,
+        TaskSuggestionSet,
+        fallback=lambda: template_task_suggestions(job, existing_titles),
+        check=lambda r: 1 <= len(r.tasks) <= MAX_TASK_SUGGESTIONS and all(t.title.lower() not in taken for t in r.tasks),
+    )

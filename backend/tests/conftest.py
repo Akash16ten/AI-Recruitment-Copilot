@@ -11,6 +11,7 @@ os.environ["JWT_SECRET"] = "test-only-secret-key-that-is-at-least-32-chars"
 os.environ["SEED_ON_STARTUP"] = "true"
 os.environ["SHOW_DEMO_CREDENTIALS"] = "true"
 os.environ["GEMINI_API_KEY"] = ""  # tests never call the real AI provider
+os.environ["UPLOAD_DIR"] = str(_TEST_DB.parent / "uploads")
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402

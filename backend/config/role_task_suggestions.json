@@ -1,0 +1,85 @@
+{
+  "_note": "Fallback for 'Suggest role-specific tasks' when AI is unavailable: the first rules whose keywords appear in the job title/description supply up to 3 tasks.",
+  "rules": [
+    {
+      "keywords": [
+        "engineer",
+        "developer",
+        "backend",
+        "python",
+        "software"
+      ],
+      "tasks": [
+        {
+          "title": "Create a GitHub account and share your username",
+          "description": "We'll add you to the team's repositories before Day 1.",
+          "category": "IT Setup",
+          "owner": "candidate",
+          "due_offset_days": -5
+        },
+        {
+          "title": "Read the engineering onboarding guide",
+          "description": "Covers our code review process, branching and how we deploy.",
+          "category": "Learning",
+          "owner": "candidate",
+          "due_offset_days": -2
+        },
+        {
+          "title": "Request development environment access",
+          "description": "Raise access for the code repository, CI and the staging environment.",
+          "category": "IT Setup",
+          "owner": "hr",
+          "due_offset_days": -3
+        }
+      ]
+    },
+    {
+      "keywords": [
+        "data",
+        "analyst",
+        "analytics",
+        "bi",
+        "sql"
+      ],
+      "tasks": [
+        {
+          "title": "Share your preferred SQL client",
+          "description": "Tell us which SQL tool you like so IT can pre-install it.",
+          "category": "IT Setup",
+          "owner": "candidate",
+          "due_offset_days": -5
+        },
+        {
+          "title": "Read the data dictionary overview",
+          "description": "A short guide to our main tables and dashboards.",
+          "category": "Learning",
+          "owner": "candidate",
+          "due_offset_days": -2
+        },
+        {
+          "title": "Request BI tool and warehouse access",
+          "description": "Set up read access to the dashboards and the data warehouse.",
+          "category": "IT Setup",
+          "owner": "hr",
+          "due_offset_days": -3
+        }
+      ]
+    }
+  ],
+  "default": [
+    {
+      "title": "Read the team handbook",
+      "description": "How the team works, meets and communicates.",
+      "category": "Learning",
+      "owner": "candidate",
+      "due_offset_days": -2
+    },
+    {
+      "title": "Set up your work calendar",
+      "description": "Accept the Day-1 invites you'll receive by email.",
+      "category": "Day 1",
+      "owner": "candidate",
+      "due_offset_days": -1
+    }
+  ]
+}

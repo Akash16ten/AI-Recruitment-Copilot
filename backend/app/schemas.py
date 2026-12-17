@@ -1,7 +1,7 @@
 """Pydantic request/response schemas."""
 
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
 
@@ -465,3 +465,113 @@ class MyOfferOut(OfferOut):
 
 class DeclineRequest(BaseModel):
     reason: str = Field("", max_length=1000)
+
+
+# ---------- Onboarding ----------
+TaskCategory = Literal["Documents", "Forms", "Policies", "IT Setup", "Learning", "Day 1"]
+TaskOwner = Literal["candidate", "hr"]
+TaskStage = Literal["pre_onboarding", "onboarding"]
+
+
+class TaskOut(ORMModel):
+    id: int
+    application_id: int
+    title: str
+    description: str
+    category: str
+    owner: str
+    stage: str
+    action: str
+    details: dict[str, Any]
+    due_date: date | None
+    requires_upload: bool
+    requires_verification: bool
+    status: str
+    candidate_note: str | None
+    hr_comment: str | None
+    file_name: str | None
+    completed_at: datetime | None
+    source: str
+    sort_order: int
+
+
+class Progress(BaseModel):
+    total: int
+    complete: int
+    percent: int
+
+
+class TaskIn(BaseModel):
+    """A task the recruiter adds (custom, or an AI suggestion they ticked)."""
+
+    title: str = Field(min_length=3, max_length=200)
+    description: str = Field("", max_length=1000)
+    category: TaskCategory
+    owner: TaskOwner = "candidate"
+    stage: TaskStage = "pre_onboarding"
+    due_date: date | None = None
+    requires_upload: bool = False
+    requires_verification: bool = False
+    source: Literal["custom", "ai"] = "custom"
+
+
+class TaskUpdate(BaseModel):
+    title: str | None = Field(None, min_length=3, max_length=200)
+    description: str | None = Field(None, max_length=1000)
+    due_date: date | None = None
+
+
+class ChangesRequest(BaseModel):
+    comment: str = Field(min_length=3, max_length=1000)
+
+
+class TaskSuggestion(BaseModel):
+    """Shape requested from the AI model for role-specific tasks (validated)."""
+
+    title: str = Field(min_length=5, max_length=120)
+    description: str = Field("", max_length=300)
+    category: TaskCategory
+    owner: TaskOwner
+    due_offset_days: int = Field(ge=-30, le=30)
+
+
+class TaskSuggestionSet(BaseModel):
+    tasks: list[TaskSuggestion]
+
+
+class SuggestedTask(TaskSuggestion):
+    due_date: date
+
+
+class TaskSuggestionsOut(BaseModel):
+    suggestions: list[SuggestedTask]
+    source: Literal["ai", "template"]
+
+
+class OnboardingOut(BaseModel):
+    """Recruiter view of one hire's onboarding."""
+
+    application_id: int
+    candidate_name: str
+    job_title: str
+    application_status: str
+    offer: OfferOut | None
+    tasks: list[TaskOut]
+    pre_onboarding_progress: Progress
+    candidate_progress: Progress
+
+
+class MyOnboardingOut(BaseModel):
+    """Candidate view: only their own candidate-owned tasks."""
+
+    application_id: int
+    job_title: str
+    designation: str
+    company_name: str
+    joining_date: date
+    days_to_join: int
+    work_location: str
+    reporting_manager: str
+    application_status: str
+    tasks: list[TaskOut]
+    progress: Progress

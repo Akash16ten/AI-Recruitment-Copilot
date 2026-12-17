@@ -21,6 +21,7 @@ ROLE_PAGES = {
         ("pages/candidate_profile.py", "My Profile", ":material/badge:"),
         ("pages/candidate_applications.py", "My Applications", ":material/inbox:"),
         ("pages/candidate_offer.py", "My Offer", ":material/contract:"),
+        ("pages/candidate_onboarding.py", "My Onboarding", ":material/checklist:"),
     ],
 }
 MIN_PASSWORD_LENGTH = 8

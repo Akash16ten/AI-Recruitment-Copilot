@@ -1,0 +1,209 @@
+{
+  "_note": "Pre-onboarding checklist created when a candidate accepts an offer. due_offset_days is relative to the joining date (negative = before). action: auto (done on creation) | checkbox | upload | form | acknowledge. Never ask for bank or ID numbers.",
+  "tasks": [
+    {
+      "title": "Accept your offer",
+      "description": "Done when you accepted the offer.",
+      "category": "Forms",
+      "owner": "candidate",
+      "action": "auto",
+      "due_offset_days": -21,
+      "requires_upload": false,
+      "requires_verification": false
+    },
+    {
+      "title": "Upload ID proof",
+      "description": "A photo or scan of a government ID showing your name and photo. Demo: upload a fictional sample only.",
+      "category": "Documents",
+      "owner": "candidate",
+      "action": "upload",
+      "due_offset_days": -14,
+      "requires_upload": true,
+      "requires_verification": true
+    },
+    {
+      "title": "Upload address proof",
+      "description": "A recent utility bill, rental agreement or similar showing your current address. Demo: fictional sample only.",
+      "category": "Documents",
+      "owner": "candidate",
+      "action": "upload",
+      "due_offset_days": -14,
+      "requires_upload": true,
+      "requires_verification": true
+    },
+    {
+      "title": "Upload education certificates",
+      "description": "Your highest degree certificate or final mark sheet (one PDF is fine).",
+      "category": "Documents",
+      "owner": "candidate",
+      "action": "upload",
+      "due_offset_days": -10,
+      "requires_upload": true,
+      "requires_verification": true
+    },
+    {
+      "title": "Upload previous employment relieving letter",
+      "description": "If applicable. If this is your first job, just add a note saying so.",
+      "category": "Documents",
+      "owner": "candidate",
+      "action": "upload",
+      "due_offset_days": -7,
+      "requires_upload": false,
+      "requires_verification": true
+    },
+    {
+      "title": "Fill in your personal & emergency contact details",
+      "description": "So we can reach you and someone close to you if needed. Please don't enter bank or ID numbers.",
+      "category": "Forms",
+      "owner": "candidate",
+      "action": "form",
+      "due_offset_days": -10,
+      "requires_upload": false,
+      "requires_verification": false,
+      "details": {
+        "form_fields": [
+          {
+            "key": "preferred_name",
+            "label": "Preferred name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "personal_phone",
+            "label": "Personal phone",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "emergency_contact_name",
+            "label": "Emergency contact name",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "relationship",
+            "label": "Relationship",
+            "type": "select",
+            "options": [
+              "Parent",
+              "Spouse / partner",
+              "Sibling",
+              "Friend",
+              "Other"
+            ],
+            "required": true
+          },
+          {
+            "key": "emergency_phone",
+            "label": "Emergency contact phone",
+            "type": "text",
+            "required": true
+          },
+          {
+            "key": "current_city",
+            "label": "Current city",
+            "type": "text",
+            "required": false
+          }
+        ]
+      }
+    },
+    {
+      "title": "Acknowledge the code of conduct & IT policy",
+      "description": "Please read the summary below.",
+      "category": "Policies",
+      "owner": "candidate",
+      "action": "acknowledge",
+      "due_offset_days": -7,
+      "requires_upload": false,
+      "requires_verification": false,
+      "details": {
+        "policy_text": "**Code of conduct (summary):** treat colleagues, candidates and customers with respect; avoid conflicts of interest; protect confidential information; speak up about concerns.\n\n**IT policy (summary):** use company devices and accounts for work; never share passwords; lock your screen when away; report lost devices or suspicious emails straight away.",
+        "confirm_label": "I have read and agree to the code of conduct and IT policy"
+      }
+    },
+    {
+      "title": "Give background verification consent",
+      "description": "We run a standard background check (education and previous employment) before you join.",
+      "category": "Policies",
+      "owner": "candidate",
+      "action": "acknowledge",
+      "due_offset_days": -12,
+      "requires_upload": false,
+      "requires_verification": false,
+      "details": {
+        "policy_text": "I authorise AceVector (Prototype) and its verification partner to verify the education and employment details I have shared. This is a prototype: no real check is carried out.",
+        "confirm_label": "I give my consent for background verification"
+      }
+    },
+    {
+      "title": "Choose your laptop and T-shirt size",
+      "description": "Helps IT and the welcome kit team get ready for your first day.",
+      "category": "IT Setup",
+      "owner": "candidate",
+      "action": "form",
+      "due_offset_days": -10,
+      "requires_upload": false,
+      "requires_verification": false,
+      "details": {
+        "form_fields": [
+          {
+            "key": "laptop",
+            "label": "Laptop preference",
+            "type": "select",
+            "options": [
+              "Windows",
+              "MacBook",
+              "Linux"
+            ],
+            "required": true
+          },
+          {
+            "key": "tshirt_size",
+            "label": "T-shirt size",
+            "type": "select",
+            "options": [
+              "XS",
+              "S",
+              "M",
+              "L",
+              "XL",
+              "XXL"
+            ],
+            "required": true
+          }
+        ]
+      }
+    },
+    {
+      "title": "Complete the pre-joining e-learning",
+      "description": "A 20-minute introduction to the company, our products and how we work. Tick when you're done.",
+      "category": "Learning",
+      "owner": "candidate",
+      "action": "checkbox",
+      "due_offset_days": -3,
+      "requires_upload": false,
+      "requires_verification": false
+    },
+    {
+      "title": "Prepare appointment documents",
+      "description": "Appointment letter, NDA and policy pack ready for signing on Day 1.",
+      "category": "Documents",
+      "owner": "hr",
+      "action": "checkbox",
+      "due_offset_days": -5,
+      "requires_upload": false,
+      "requires_verification": false
+    },
+    {
+      "title": "Initiate background verification",
+      "description": "Start the check once the candidate has given consent.",
+      "category": "Documents",
+      "owner": "hr",
+      "action": "checkbox",
+      "due_offset_days": -10,
+      "requires_upload": false,
+      "requires_verification": false
+    }
+  ]
+}
