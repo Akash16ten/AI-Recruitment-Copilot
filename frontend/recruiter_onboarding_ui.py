@@ -1,4 +1,5 @@
-"""Recruiter "Onboarding" tab: checklist progress, review submissions, add/suggest tasks."""
+"""Recruiter "Onboarding" tab: checklist progress, review submissions, add/suggest tasks,
+the first-days plan (buddy, Day 1, 30-60-90) and "Mark as joined"."""
 
 import json
 from collections.abc import Callable
@@ -12,9 +13,12 @@ from api_client import (
     add_onboarding_task,
     complete_hr_task,
     delete_onboarding_task,
+    draft_onboarding_plan,
     get_onboarding,
+    mark_joined,
     onboarding_task_file,
     request_task_changes,
+    save_onboarding_plan,
     suggest_onboarding_tasks,
     update_onboarding_task,
     verify_onboarding_task,
@@ -190,6 +194,123 @@ def _suggestions(token: str, application_id: int) -> None:
             _done(f"Added {len(picked)} task{'s' if len(picked) != 1 else ''}.")
 
 
+STAGES = [("days_30", "First 30 days"), ("days_60", "Days 31-60"), ("days_90", "Days 61-90")]
+
+
+@st.dialog("Mark as joined?")
+def _confirm_early_join(token: str, application_id: int, name: str, joining: str) -> None:
+    st.write(f"{name}'s joining date is **{nice_date(joining)}**, which hasn't come yet.")
+    st.caption("Only confirm if they have actually started early.")
+    left, right = st.columns(2)
+    if left.button("Yes, they've joined", type="primary", width="stretch"):
+        if _call(mark_joined, token, application_id, True):
+            _done(f"{name} is now marked as Hired. Welcome aboard! 🎉")
+    if right.button("Cancel", width="stretch"):
+        st.rerun()
+
+
+def _joining_box(data: dict[str, Any], token: str) -> None:
+    application_id, name = data["application_id"], data["candidate_name"]
+    joining = data["offer"]["joining_date"]
+    with st.container(border=True):
+        text, button = st.columns([3, 1.3], vertical_alignment="center")
+        if data["application_status"] == "Hired":
+            text.markdown(f"**{name} has joined** :green-badge[Hired]")
+            text.caption("After-joining tasks are now active, and the candidate can see them.")
+            return
+        text.markdown(f"**Joining day: {nice_date(joining)}**")
+        text.caption("When they start, mark them as joined. Their status becomes Hired and the after-joining tasks begin.")
+        if button.button("Mark as joined", icon=":material/how_to_reg:", type="primary", width="stretch"):
+            if date.fromisoformat(joining) > date.today():
+                _confirm_early_join(token, application_id, name, joining)
+            elif _call(mark_joined, token, application_id, False):
+                _done(f"{name} is now marked as Hired. Welcome aboard! 🎉")
+
+
+def _plan_keys(application_id: int) -> dict[str, str]:
+    keys = {stage: f"plan_{stage}_{application_id}" for stage, _ in STAGES}
+    return {**keys, "buddy": f"plan_buddy_{application_id}", "source": f"plan_source_{application_id}",
+            "day1": f"plan_day1_{application_id}", "gaps": f"plan_gaps_{application_id}", "version": f"plan_ver_{application_id}"}
+
+
+def _load_plan_state(plan: dict[str, Any], keys: dict[str, str]) -> None:
+    """Copy the saved plan into the editor widgets, once (or again after a save)."""
+    marker = plan.get("updated_at") or "new"
+    if st.session_state.get(keys["version"]) == marker:
+        return
+    st.session_state[keys["version"]] = marker
+    stages = plan["plan_30_60_90"] or {}
+    for stage, _ in STAGES:
+        st.session_state[keys[stage]] = "\n".join(stages.get(stage, []))
+    st.session_state[keys["buddy"]] = plan["buddy_name"]
+    st.session_state[keys["source"]] = plan["source"]
+    st.session_state.pop(keys["day1"], None)
+
+
+def _plan_section(data: dict[str, Any], token: str) -> None:
+    plan = data["plan"]
+    if plan is None:
+        return
+    application_id = data["application_id"]
+    keys = _plan_keys(application_id)
+    _load_plan_state(plan, keys)
+
+    st.markdown("#### First days plan")
+    st.caption("The candidate sees this (read-only) on their onboarding page. Review it before saving.")
+    with st.container(border=True):
+        st.text_input("Onboarding buddy", key=keys["buddy"], placeholder="e.g. a friendly teammate in the same team")
+        st.markdown("**Day-1 schedule**")
+        day1 = st.data_editor(
+            plan["day1_schedule"], key=keys["day1"], num_rows="dynamic", width="stretch", hide_index=True,
+            column_config={
+                "time": st.column_config.TextColumn("Time", width="small"),
+                "activity": st.column_config.TextColumn("What happens", width="large", required=True),
+                "host": st.column_config.TextColumn("With"),
+            },
+            column_order=["time", "activity", "host"],
+        )
+
+        top, button = st.columns([3, 1.3], vertical_alignment="center")
+        top.markdown("**30-60-90 day plan**")
+        top.caption("One point per line. A draft uses the job description and the skills this person still needs to build.")
+        if button.button("Draft 30-60-90 plan", icon=":material/auto_awesome:", width="stretch", key=f"draft_plan_{application_id}"):
+            with st.spinner("Drafting a plan…"):
+                draft = _call(draft_onboarding_plan, token, application_id)
+            if draft:
+                for stage, _ in STAGES:
+                    st.session_state[keys[stage]] = "\n".join(draft["plan"][stage])
+                st.session_state[keys["source"]] = draft["source"]
+                st.session_state[keys["gaps"]] = draft["missing_skills"]
+                st.rerun()
+
+        source = st.session_state.get(keys["source"], plan["source"])
+        if source == "ai":
+            st.caption(":orange-badge[AI draft] Generated by AI. Please review and edit before saving.")
+        elif keys["gaps"] in st.session_state:
+            st.caption(":gray-badge[Template] Standard plan for this role (AI was unavailable).")
+        if gaps := st.session_state.get(keys["gaps"]):
+            st.caption("Skills to build early: " + ", ".join(gaps))
+
+        for column, (stage, label) in zip(st.columns(3), STAGES):
+            column.text_area(label, key=keys[stage], height=190)
+
+        if st.button("Save plan", type="primary", icon=":material/save:", key=f"save_plan_{application_id}"):
+            stages = {stage: [line for line in st.session_state[keys[stage]].splitlines() if line.strip()] for stage, _ in STAGES}
+            schedule = [
+                {"time": str(row.get("time") or "").strip(), "activity": str(row.get("activity") or "").strip(),
+                 "host": str(row.get("host") or "").strip()}
+                for row in day1 if str(row.get("activity") or "").strip()
+            ]
+            if not all(stages.values()):
+                st.warning("Please add at least one point for each stage.")
+            elif _call(save_onboarding_plan, token, application_id, {
+                "buddy_name": st.session_state[keys["buddy"]], "day1_schedule": schedule,
+                "plan_30_60_90": stages, "source": source,
+            }):
+                st.session_state.pop(keys["gaps"], None)
+                _done("Plan saved. The candidate can see it now.")
+
+
 def render_onboarding_tab(detail: dict[str, Any], token: str) -> None:
     application_id = detail["id"]
     data = _call(get_onboarding, token, application_id)
@@ -212,6 +333,7 @@ def render_onboarding_tab(detail: dict[str, Any], token: str) -> None:
     cols[2].metric("Waiting for your review", sum(t["status"] == "submitted" for t in tasks))
     cols[3].metric("Overdue", sum(is_overdue(t) for t in tasks))
     st.progress(pre["percent"] / 100)
+    _joining_box(data, token)
 
     st.markdown("**Pre-onboarding checklist**")
     for task in (t for t in tasks if t["stage"] == "pre_onboarding"):
@@ -224,3 +346,4 @@ def render_onboarding_tab(detail: dict[str, Any], token: str) -> None:
 
     _add_task_form(token, application_id, joining)
     _suggestions(token, application_id)
+    _plan_section(data, token)

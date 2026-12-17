@@ -1,4 +1,4 @@
-"""Pre-onboarding checklist: recruiter management and the candidate's own tasks.
+"""Onboarding: the pre-onboarding checklist, the first-days plan and "Mark as joined".
 
 Candidates only see and change their OWN candidate-owned tasks. HR tasks, other candidates'
 tasks and uploaded files are never exposed to them.
@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.database import get_db
 from app.models import (
     Application,
+    ApplicationStatus,
     Candidate,
     Offer,
     OfferStatus,
@@ -27,9 +28,14 @@ from app.models import (
 from app.routers.applications import _load_application
 from app.schemas import (
     ChangesRequest,
+    JoinRequest,
     MyOnboardingOut,
     OfferOut,
     OnboardingOut,
+    Plan306090,
+    PlanDraftOut,
+    PlanIn,
+    PlanOut,
     SuggestedTask,
     TaskIn,
     TaskOut,
@@ -37,7 +43,7 @@ from app.schemas import (
     TaskUpdate,
 )
 from app.services import activity
-from app.services.ai import suggest_onboarding_tasks
+from app.services.ai import draft_30_60_90_plan, suggest_onboarding_tasks
 from app.services.offers import settings as offer_settings
 from app.services.onboarding import (
     ONBOARDING,
@@ -45,11 +51,14 @@ from app.services.onboarding import (
     UploadRejected,
     check_upload,
     clean_form_answers,
+    create_plan,
     media_type_for,
+    missing_skills,
     next_sort_order,
     progress,
     resolve_upload,
     store_upload,
+    template_plan,
 )
 
 router = APIRouter(tags=["onboarding"])
@@ -83,6 +92,19 @@ def _task(db: Session, task_id: int) -> OnboardingTask:
     return task
 
 
+def _plan_out(application: Application) -> PlanOut | None:
+    plan = application.onboarding_plan
+    if plan is None:
+        return None
+    return PlanOut(
+        buddy_name=plan.buddy_name,
+        day1_schedule=plan.day1_schedule,
+        plan_30_60_90=Plan306090(**plan.plan_30_60_90) if plan.plan_30_60_90 else None,
+        source=plan.source,
+        updated_at=plan.updated_at,
+    )
+
+
 def _onboarding_out(application: Application) -> OnboardingOut:
     tasks = application.onboarding_tasks
     accepted = application.offer if application.offer and application.offer.status == OfferStatus.ACCEPTED else None
@@ -95,6 +117,7 @@ def _onboarding_out(application: Application) -> OnboardingOut:
         tasks=[TaskOut.model_validate(t) for t in tasks],
         pre_onboarding_progress=progress(t for t in tasks if t.stage == PRE),
         candidate_progress=progress(t for t in tasks if t.owner == "candidate" and t.stage == PRE),
+        plan=_plan_out(application),
     )
 
 
@@ -150,6 +173,59 @@ def suggest_tasks(application_id: int, db: Session = Depends(get_db)) -> TaskSug
         ],
         source=source,
     )
+
+
+# ---------- First days: plan and joining ----------
+@router.put("/applications/{application_id}/onboarding/plan", response_model=PlanOut)
+def save_plan(
+    application_id: int, body: PlanIn, user: User = Depends(require_recruiter), db: Session = Depends(get_db)
+) -> PlanOut:
+    """Save the buddy, Day-1 schedule and 30-60-90 plan the recruiter has reviewed."""
+    application = _accepted_application(db, application_id)
+    plan = create_plan(db, application)
+    plan.buddy_name = body.buddy_name.strip()
+    plan.day1_schedule = [item.model_dump() for item in body.day1_schedule]
+    plan.plan_30_60_90 = body.plan_30_60_90.model_dump()
+    plan.source = body.source
+    plan.updated_by = user.id
+    activity.log_event(db, application, "plan_updated", "First-days plan updated" + (" (AI draft, reviewed)." if body.source == "ai" else "."), user)
+    activity.notify_candidate(db, application, "Your first-days plan has been updated.", activity.PAGE_MY_ONBOARDING)
+    db.commit()
+    db.refresh(application, ["onboarding_plan"])
+    return _plan_out(application)
+
+
+@router.post(
+    "/applications/{application_id}/onboarding/plan/draft",
+    response_model=PlanDraftOut,
+    dependencies=[Depends(require_recruiter)],
+)
+def draft_plan(application_id: int, db: Session = Depends(get_db)) -> PlanDraftOut:
+    """A 30-60-90 draft (AI, or the role template). Nothing is saved until the recruiter saves it."""
+    application = _accepted_application(db, application_id)
+    gaps = missing_skills(application)
+    plan, source = draft_30_60_90_plan(application, gaps, fallback=lambda: template_plan(application, gaps))
+    return PlanDraftOut(plan=plan, source=source, missing_skills=gaps)
+
+
+@router.post("/applications/{application_id}/joined", response_model=OnboardingOut)
+def mark_joined(
+    application_id: int, body: JoinRequest, user: User = Depends(require_recruiter), db: Session = Depends(get_db)
+) -> OnboardingOut:
+    """HR confirms the new hire has joined: the application becomes Hired."""
+    application = _accepted_application(db, application_id)
+    if application.status == ApplicationStatus.HIRED:
+        raise _conflict("This candidate is already marked as joined.")
+    joining = application.offer.joining_date
+    if date.today() < joining and not body.override:
+        raise _conflict(f"The joining date is {joining:%d %b %Y}. Confirm if they joined early.")
+    application.status = ApplicationStatus.HIRED
+    application.updated_by = user.id
+    activity.log_event(db, application, "status_changed", "Marked as joined: status is now Hired.", user)
+    activity.notify_candidate(db, application, "Welcome aboard! 🎉 Your first-days plan is ready.", activity.PAGE_MY_ONBOARDING)
+    db.commit()
+    db.refresh(application)
+    return _onboarding_out(application)
 
 
 @router.patch("/onboarding/tasks/{task_id}", response_model=TaskOut, dependencies=[Depends(require_recruiter)])
@@ -269,6 +345,7 @@ def my_onboarding(user: User = Depends(require_candidate), db: Session = Depends
         application_status=application.status.value,
         tasks=[TaskOut.model_validate(t) for t in tasks],
         progress=progress(tasks),
+        plan=_plan_out(application),
     )
 
 

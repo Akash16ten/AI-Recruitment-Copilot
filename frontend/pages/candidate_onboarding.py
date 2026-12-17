@@ -143,6 +143,35 @@ with st.container(border=True):
     progress = data["progress"]
     st.progress(progress["percent"] / 100, text=f"{progress['complete']} of {progress['total']} tasks complete ({progress['percent']}%)")
 
+def first_days(data: dict[str, Any]) -> None:
+    """Read-only: joining details, buddy, Day-1 schedule and the 30-60-90 plan."""
+    plan = data["plan"]
+    hired = data["application_status"] == "Hired"
+    with st.expander("🚀 Your first days", expanded=hired or data["days_to_join"] <= 7):
+        cols = st.columns(4)
+        cols[0].metric("Joining date", nice_date(data["joining_date"]))
+        cols[1].metric("Location", data["work_location"] or "To be confirmed")
+        cols[2].metric("Your manager", data["reporting_manager"] or "To be confirmed")
+        cols[3].metric("Your buddy", (plan or {}).get("buddy_name") or "To be confirmed")
+        if not plan:
+            st.caption("HR is still preparing your first-days plan.")
+            return
+        if plan["day1_schedule"]:
+            st.markdown("**Day 1**")
+            for item in plan["day1_schedule"]:
+                host = f" · with {item['host']}" if item["host"] else ""
+                st.markdown(f"- **{item['time'] or '—'}** · {item['activity']}{host}")
+        if stages := plan["plan_30_60_90"]:
+            st.markdown("**Your 30-60-90 day plan**")
+            for column, (key, label) in zip(st.columns(3), [("days_30", "First 30 days"), ("days_60", "Days 31-60"), ("days_90", "Days 61-90")]):
+                with column.container(border=True):
+                    st.markdown(f"**{label}**")
+                    st.markdown("\n".join(f"- {point}" for point in stages[key]))
+            st.caption("Your manager will go through this with you. It's a guide, not a test.")
+
+
+first_days(data)
+
 tasks = data["tasks"]
 categories = sorted({t["category"] for t in tasks}, key=lambda c: CATEGORY_ORDER.index(c) if c in CATEGORY_ORDER else 99)
 for category in categories:

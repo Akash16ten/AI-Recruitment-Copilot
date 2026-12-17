@@ -1,6 +1,7 @@
 """Pre-onboarding checklist and onboarding helpers.
 
-Tasks come from backend/config/pre_onboarding_tasks.json. Uploaded files are fictional demo
+Tasks come from backend/config/pre_onboarding_tasks.json; the Day-1 schedule, after-joining
+tasks and the fallback 30-60-90 plan from backend/config/onboarding_plan_template.json. Uploaded files are fictional demo
 documents only; they are stored under UPLOAD_DIR and served only to the owner's recruiters.
 """
 
@@ -14,8 +15,10 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from app.config import get_settings, load_json_config
-from app.models import COMPLETE_TASK_STATUSES, Application, OnboardingTask, TaskStatus
-from app.schemas import Progress
+from app.labels import skill_label
+from app.models import COMPLETE_TASK_STATUSES, Application, OnboardingPlan, OnboardingTask, TaskStatus
+from app.schemas import Plan306090, Progress
+from app.services.scoring import score_records
 
 PRE = "pre_onboarding"
 ONBOARDING = "onboarding"
@@ -71,9 +74,95 @@ def generate_checklist(db: Session, application: Application) -> list[Onboarding
     return tasks
 
 
+def generate_after_joining_tasks(db: Session, application: Application) -> list[OnboardingTask]:
+    """Onboarding-stage tasks (HR setup + the new hire's first days). Idempotent."""
+    existing = [t for t in application.onboarding_tasks if t.stage == ONBOARDING]
+    if existing or application.offer is None:
+        return existing
+    start = next_sort_order(application)
+    tasks = [
+        _task_from_spec(application, spec, ONBOARDING, start + i, application.offer.joining_date)
+        for i, spec in enumerate(plan_template()["onboarding_tasks"])
+    ]
+    db.add_all(tasks)
+    db.flush()
+    db.refresh(application, ["onboarding_tasks"])
+    return tasks
+
+
 def start_onboarding(db: Session, application: Application) -> None:
     """Called when a candidate accepts an offer. Safe to call more than once."""
     generate_checklist(db, application)
+    generate_after_joining_tasks(db, application)
+    create_plan(db, application)
+
+
+# ---------- First days: Day-1 schedule and 30-60-90 plan ----------
+def plan_template() -> dict[str, Any]:
+    return load_json_config("onboarding_plan_template.json")
+
+
+class _Blank(dict):
+    def __missing__(self, key: str) -> str:
+        return "{" + key + "}"
+
+
+def _fill(text: str, values: dict[str, str]) -> str:
+    return text.format_map(_Blank(values))
+
+
+def missing_skills(application: Application) -> list[str]:
+    """Required (then preferred) skills the rule-based score found missing: what to learn first."""
+    score = score_records(application.job, application.candidate)
+    return [m.label for m in [*score.missing_required, *score.missing_preferred]]
+
+
+def _plan_values(application: Application, buddy: str = "") -> dict[str, str]:
+    offer = application.offer
+    job = application.job
+    return {
+        "role": offer.designation if offer else job.title,
+        "department": offer.department if offer else job.department,
+        "manager": (offer.reporting_manager if offer else "") or "your manager",
+        "buddy": buddy or "your buddy",
+        "skills": ", ".join(skill_label(s) for s in job.required_skills[:3]) or "the team's core tools",
+    }
+
+
+def template_plan(application: Application, gaps: list[str] | None = None) -> Plan306090:
+    """Fallback plan built from the role and the candidate's missing skills (no AI)."""
+    config = plan_template()
+    values = _plan_values(application)
+    gaps = missing_skills(application) if gaps is None else gaps
+    stages: dict[str, list[str]] = {}
+    for stage, lines in config["plan"].items():
+        bullets = [_fill(line, values) for line in lines]
+        if gaps:
+            bullets.insert(1, _fill(config["gap_lines"][stage], {**values, "gap": ", ".join(gaps[:2])}))
+        stages[stage] = bullets[:4]
+    return Plan306090(**stages)
+
+
+def default_day1(application: Application, buddy: str = "") -> list[dict[str, str]]:
+    values = _plan_values(application, buddy)
+    return [{k: _fill(v, values) for k, v in item.items()} for item in plan_template()["day1_schedule"]]
+
+
+def create_plan(db: Session, application: Application, buddy: str = "") -> OnboardingPlan:
+    """The first-days plan from the template. Idempotent: an existing plan is kept."""
+    if application.onboarding_plan is not None:
+        return application.onboarding_plan
+    plan = OnboardingPlan(
+        application_id=application.id,
+        buddy_name=buddy,
+        day1_schedule=default_day1(application, buddy),
+        plan_30_60_90=template_plan(application).model_dump(),
+        source="template",
+    )
+    db.add(plan)
+    db.flush()
+    db.refresh(application, ["onboarding_plan"])
+    return plan
 
 
 def next_sort_order(application: Application) -> int:
@@ -168,3 +257,7 @@ def seed_progress(db: Session, application: Application, spec: dict[str, Any]) -
             task.status = TaskStatus.SUBMITTED
         if task.requires_upload and task.status != TaskStatus.PENDING:
             task.file_name = "sample_document.pdf"  # placeholder: no file stored for seed data
+    if spec.get("buddy_name") and application.onboarding_plan is not None:
+        plan = application.onboarding_plan
+        plan.buddy_name = spec["buddy_name"]
+        plan.day1_schedule = default_day1(application, spec["buddy_name"])

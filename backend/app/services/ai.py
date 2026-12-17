@@ -1,11 +1,13 @@
 """AI helpers backed by Google Gemini, each with a deterministic non-AI fallback.
 
-AI is used ONLY to:
-  1. suggest interview questions for a recruiter to review, and
-  2. turn resume text into a draft profile that a person reviews before saving.
+AI is used ONLY to draft things a person reviews before they are saved:
+  1. interview questions for a recruiter,
+  2. a profile from resume text,
+  3. up to 3 role-specific onboarding task ideas (never added automatically), and
+  4. a 30-60-90 day plan that the recruiter edits before saving.
 
-AI is NEVER used for scoring, ranking, fit labels or application status. Those come
-from app/services/scoring.py (rule-based) and from recruiter decisions.
+AI is NEVER used for scoring, ranking, fit labels, application status, offer terms, CTC or
+any hiring decision. Those come from app/services/scoring.py (rule-based) and from people.
 
 Every AI result is validated with Pydantic. On any failure (no API key, timeout,
 API error, invalid JSON, wrong shape) we fall back to a template and mark
@@ -29,6 +31,7 @@ from app.schemas import (
     TaskSuggestion,
     TaskSuggestionSet,
     InterviewQuestionSet,
+    Plan306090,
     ResumeDraft,
     ScoreResult,
     StoredQuestions,
@@ -346,3 +349,39 @@ def suggest_onboarding_tasks(job: Any, designation: str, existing_titles: list[s
         fallback=lambda: template_task_suggestions(job, existing_titles),
         check=lambda r: 1 <= len(r.tasks) <= MAX_TASK_SUGGESTIONS and all(t.title.lower() not in taken for t in r.tasks),
     )
+
+
+# ---------- 30-60-90 day plan ----------
+PLAN_BULLETS = (3, 4)
+_PLAN_RULES = """You help a hiring manager draft a 30-60-90 day onboarding plan for a new hire.
+Rules:
+- Use ONLY the facts in the JSON below. Do not invent projects, products, people or tools that
+  aren't mentioned.
+- Give 3 or 4 short bullet points (one sentence each, under 25 words) for each stage:
+  days_30 (learn and settle in), days_60 (contribute with support), days_90 (deliver independently).
+- Make it role-specific. Include learning the candidate's missing_skills early, so they can close
+  those gaps. Never mention scores, ranks or how the candidate compared to others.
+- No personal, medical, financial or legal content.
+"""
+
+
+def _plan_facts(application: Any, gaps: list[str]) -> dict[str, Any]:
+    job, offer = application.job, application.offer
+    return {
+        "designation": offer.designation if offer else job.title,
+        "department": job.department,
+        "job_description": job.description[:MAX_JOB_DESCRIPTION_CHARS],
+        "required_skills": [skill_label(s) for s in job.required_skills],
+        "missing_skills": gaps,
+        "reporting_manager": (offer.reporting_manager if offer else "") or "the manager",
+    }
+
+
+def plan_is_valid(plan: Plan306090) -> bool:
+    low, high = PLAN_BULLETS
+    return all(low <= len(stage) <= high for stage in (plan.days_30, plan.days_60, plan.days_90))
+
+
+def draft_30_60_90_plan(application: Any, gaps: list[str], fallback: Callable[[], Plan306090]) -> tuple[Plan306090, Source]:
+    prompt = _PLAN_RULES + "\nFacts:\n" + json.dumps(_plan_facts(application, gaps), indent=1)
+    return _ai_or_fallback(prompt, Plan306090, fallback=fallback, check=plan_is_valid)

@@ -59,7 +59,11 @@ def test_seeded_checklist_is_partly_done(client: TestClient, candidate_headers):
 def test_checklist_generated_on_accept_idempotent(client: TestClient, recruiter_headers, meera_app):
     body = client.get(f"/applications/{meera_app}/onboarding", headers=recruiter_headers).json()
     joining = date.fromisoformat(body["offer"]["joining_date"])
-    assert len(body["tasks"]) == 12 and sum(t["owner"] == "hr" for t in body["tasks"]) == 2
+    pre = [t for t in body["tasks"] if t["stage"] == "pre_onboarding"]
+    later = [t for t in body["tasks"] if t["stage"] == "onboarding"]
+    assert len(pre) == 12 and sum(t["owner"] == "hr" for t in pre) == 2
+    assert len(later) == 6 and _task(later, "Create company email account")["due_date"] == joining.isoformat()
+    assert body["plan"]["day1_schedule"][0]["activity"] == "Welcome and HR induction"
     assert _task(body["tasks"], "Upload ID proof")["due_date"] == (joining - timedelta(days=14)).isoformat()
     accept = _task(body["tasks"], "Accept your offer")
     assert accept["status"] == "done"
@@ -69,7 +73,7 @@ def test_checklist_generated_on_accept_idempotent(client: TestClient, recruiter_
         application = db.get(Application, meera_app)
         start_onboarding(db, application)
         db.commit()
-    assert len(client.get(f"/applications/{meera_app}/onboarding", headers=recruiter_headers).json()["tasks"]) == 12
+    assert len(client.get(f"/applications/{meera_app}/onboarding", headers=recruiter_headers).json()["tasks"]) == 18
 
 
 def test_simple_tasks_forms_and_acknowledgements(client: TestClient, meera_headers, meera_app):

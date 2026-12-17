@@ -1,0 +1,40 @@
+{
+  "_comment": "Day-1 schedule, after-joining tasks and the fallback 30-60-90 plan created when a candidate accepts an offer. Placeholders: {role}, {department}, {manager}, {buddy}, {skills}, {gap}.",
+  "day1_schedule": [
+    {"time": "09:30", "activity": "Welcome and HR induction", "host": "HR team"},
+    {"time": "11:00", "activity": "Laptop handover", "host": "IT desk"},
+    {"time": "12:00", "activity": "Team introduction with your onboarding buddy", "host": "{buddy}"},
+    {"time": "14:30", "activity": "1:1 with your manager: goals for the first month", "host": "{manager}"},
+    {"time": "15:30", "activity": "Tools setup (email, Slack, GitHub and team tools)", "host": "IT desk and {buddy}"}
+  ],
+  "onboarding_tasks": [
+    {"title": "Create company email account", "description": "Set up the new hire's email and calendar.", "category": "IT Setup", "owner": "hr", "due_offset_days": 0},
+    {"title": "Assign laptop", "description": "Hand over the laptop chosen in the pre-onboarding form.", "category": "IT Setup", "owner": "hr", "due_offset_days": 0},
+    {"title": "Add to Slack and GitHub", "description": "Add the new hire to the team's Slack channels and GitHub organisation.", "category": "IT Setup", "owner": "hr", "due_offset_days": 1},
+    {"title": "Assign onboarding buddy", "description": "Introduce the buddy and book a weekly catch-up for the first month.", "category": "Day 1", "owner": "hr", "due_offset_days": 0},
+    {"title": "Finish your Day-1 tools setup", "description": "Sign in to email, Slack and the team tools; tell your buddy if anything doesn't work.", "category": "Day 1", "owner": "candidate", "action": "checkbox", "due_offset_days": 1},
+    {"title": "Have your first 1:1 with your manager", "description": "Agree on goals for your first 30 days.", "category": "Day 1", "owner": "candidate", "action": "checkbox", "due_offset_days": 3}
+  ],
+  "plan": {
+    "days_30": [
+      "Complete HR induction and tools setup, and meet the {department} team with your buddy.",
+      "Shadow teammates to learn how {role} work is planned, reviewed and shipped.",
+      "Agree on 30-60-90 goals with {manager}."
+    ],
+    "days_60": [
+      "Own a small {role} deliverable end to end, with reviews from the team.",
+      "Use {skills} on real team work and ask for feedback early.",
+      "Review progress against the 30-day goals in a 1:1 with {manager}."
+    ],
+    "days_90": [
+      "Deliver a core piece of work independently.",
+      "Share one improvement or learning with the team.",
+      "Set goals for the next quarter with {manager}."
+    ]
+  },
+  "gap_lines": {
+    "days_30": "Start a short learning plan for {gap}, with your buddy's help.",
+    "days_60": "Apply {gap} on a small, low-risk piece of work.",
+    "days_90": "Work confidently with {gap} without day-to-day help."
+  }
+}

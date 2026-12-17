@@ -312,6 +312,21 @@ def suggest_onboarding_tasks(token: str, application_id: int) -> dict[str, Any]:
     return _request("POST", f"/applications/{application_id}/onboarding/suggestions", token=token)
 
 
+def draft_onboarding_plan(token: str, application_id: int) -> dict[str, Any]:
+    """{plan, source: "ai"|"template", missing_skills}. Nothing is saved."""
+    return _request("POST", f"/applications/{application_id}/onboarding/plan/draft", token=token)
+
+
+def save_onboarding_plan(token: str, application_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return _request("PUT", f"/applications/{application_id}/onboarding/plan", token=token, json=payload)
+
+
+def mark_joined(token: str, application_id: int, override: bool = False) -> dict[str, Any]:
+    result = _request("POST", f"/applications/{application_id}/joined", token=token, json={"override": override})
+    _clear_application_caches()
+    return result
+
+
 def update_onboarding_task(token: str, task_id: int, payload: dict[str, Any]) -> dict[str, Any]:
     return _request("PATCH", f"/onboarding/tasks/{task_id}", token=token, json=payload)
 

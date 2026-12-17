@@ -548,6 +548,54 @@ class TaskSuggestionsOut(BaseModel):
     source: Literal["ai", "template"]
 
 
+class DayOneItem(BaseModel):
+    time: str = Field(max_length=20)
+    activity: str = Field(min_length=3, max_length=150)
+    host: str = Field("", max_length=120)
+
+
+class Plan306090(BaseModel):
+    """A first-90-days plan: short bullet points per stage."""
+
+    days_30: list[str] = Field(min_length=1, max_length=6)
+    days_60: list[str] = Field(min_length=1, max_length=6)
+    days_90: list[str] = Field(min_length=1, max_length=6)
+
+    @field_validator("days_30", "days_60", "days_90")
+    @classmethod
+    def _clean_bullets(cls, bullets: list[str]) -> list[str]:
+        cleaned = [b.strip().lstrip("-•* ").strip()[:300] for b in bullets]
+        cleaned = [b for b in cleaned if b]
+        if not cleaned:
+            raise ValueError("Add at least one point.")
+        return cleaned
+
+
+class PlanIn(BaseModel):
+    buddy_name: str = Field("", max_length=120)
+    day1_schedule: list[DayOneItem] = Field(default_factory=list, max_length=12)
+    plan_30_60_90: Plan306090
+    source: Literal["template", "ai"] = "template"
+
+
+class PlanOut(BaseModel):
+    buddy_name: str
+    day1_schedule: list[DayOneItem]
+    plan_30_60_90: Plan306090 | None
+    source: str
+    updated_at: datetime | None
+
+
+class PlanDraftOut(BaseModel):
+    plan: Plan306090
+    source: Literal["ai", "template"]
+    missing_skills: list[str]
+
+
+class JoinRequest(BaseModel):
+    override: bool = False
+
+
 class OnboardingOut(BaseModel):
     """Recruiter view of one hire's onboarding."""
 
@@ -559,6 +607,7 @@ class OnboardingOut(BaseModel):
     tasks: list[TaskOut]
     pre_onboarding_progress: Progress
     candidate_progress: Progress
+    plan: PlanOut | None = None
 
 
 class MyOnboardingOut(BaseModel):
@@ -575,3 +624,4 @@ class MyOnboardingOut(BaseModel):
     application_status: str
     tasks: list[TaskOut]
     progress: Progress
+    plan: PlanOut | None = None
