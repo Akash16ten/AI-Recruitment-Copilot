@@ -76,6 +76,8 @@ The live demo uses fictional data that resets whenever the server restarts, and 
 
 ## Architecture
 
+Diagrams (system, hire-to-Day-1 workflow, data model): [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
  ┌──────────────────────┐   HTTPS + JWT   ┌──────────────────────────────┐  SQLAlchemy  ┌──────────┐
  │  Streamlit frontend  │ ──────────────▶ │  FastAPI backend             │ ───────────▶ │  SQLite  │
