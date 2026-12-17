@@ -371,3 +371,25 @@ def submit_my_task(
         data["form_answers"] = json.dumps(form_answers)
     files = {"file": file} if file else None
     return _request("POST", f"/me/onboarding/tasks/{task_id}/submit", token=token, data=data, files=files)
+
+
+# ---------- Tracker, notifications, history ----------
+def get_tracker(token: str) -> dict[str, Any]:
+    return _request("GET", "/onboarding/tracker", token=token)
+
+
+def get_events(token: str, application_id: int) -> list[dict[str, Any]]:
+    return _request("GET", f"/applications/{application_id}/events", token=token)
+
+
+def my_notifications(token: str) -> dict[str, Any]:
+    """{unread, items: latest 10}. Every user only sees their own."""
+    return _request("GET", "/me/notifications", token=token)
+
+
+def read_notification(token: str, notification_id: int) -> dict[str, Any]:
+    return _request("POST", f"/notifications/{notification_id}/read", token=token)
+
+
+def read_all_notifications(token: str) -> None:
+    _request("POST", "/notifications/read-all", token=token, raw=True)

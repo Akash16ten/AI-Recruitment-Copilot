@@ -625,3 +625,55 @@ class MyOnboardingOut(BaseModel):
     tasks: list[TaskOut]
     progress: Progress
     plan: PlanOut | None = None
+
+
+# ---------- Level 5 phase 4: tracker, notifications, history ----------
+class TrackerMetrics(BaseModel):
+    offers_sent: int
+    accepted: int
+    declined: int
+    joining_this_month: int
+    awaiting_verification: int
+    overdue_tasks: int
+    acceptance_rate: int | None  # % of answered offers that were accepted; None before any answer
+
+
+class TrackerRow(BaseModel):
+    application_id: int
+    job_id: int
+    candidate_name: str
+    candidate_code: str
+    job_title: str
+    offer_status: str
+    joining_date: date
+    days_to_join: int
+    pre_onboarding_percent: int
+    overdue_tasks: int
+    pending_verifications: int
+    status: str
+
+
+class TrackerOut(BaseModel):
+    metrics: TrackerMetrics
+    rows: list[TrackerRow]
+
+
+class NotificationOut(ORMModel):
+    id: int
+    message: str
+    link_page: str
+    is_read: bool
+    created_at: datetime
+
+
+class NotificationsOut(BaseModel):
+    unread: int
+    items: list[NotificationOut]
+
+
+class EventOut(BaseModel):
+    id: int
+    event_type: str
+    message: str
+    actor_name: str | None
+    created_at: datetime

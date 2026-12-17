@@ -13,6 +13,7 @@ st.set_page_config(page_title="AI Recruitment Copilot", page_icon=":material/wor
 ROLE_PAGES = {
     "recruiter": [
         ("pages/recruiter_home.py", "Candidate Review", ":material/groups:"),
+        ("pages/recruiter_tracker.py", "Onboarding Tracker", ":material/timeline:"),
         ("pages/recruiter_add_candidate.py", "Add Candidate", ":material/person_add:"),
         ("pages/recruiter_jobs.py", "Manage Jobs", ":material/work:"),
     ],

@@ -23,10 +23,28 @@ A small applicant-tracking prototype:
   - Create and edit jobs: skills, minimum experience, education level, and scoring weights with a live "Total: X / 100" check.
   - Close a job to hide it from candidates; reopen it later.
 
+- **Offer letters (Level 5):** for a shortlisted candidate, fill in the terms, preview and edit the letter (from a template, no AI), download it as a PDF, then send it. Withdraw if needed.
+- **Pre-onboarding checklist:** created automatically when an offer is accepted (documents, forms, policies, IT setup). Review uploads, verify them or request changes; add custom tasks or ask AI for up to 3 role-specific ideas.
+- **First days plan:** buddy, Day-1 schedule and a 30-60-90 day plan (AI draft or template, always edited before saving). **Mark as joined** sets the status to Hired.
+- **Onboarding Tracker:** offers sent, accepted and declined, acceptance rate, joining this month, documents to review, overdue tasks; one row per offer with pre-onboarding progress. Click a row to open the candidate.
+- **Notifications and History:** a 🔔 bell in the sidebar (each user sees only their own) and a History tab with every change, newest first.
+
 **Candidate / Self-service**
 - Create an account and build a profile, optionally autofilled from a resume PDF.
 - Browse open positions and apply in one click.
 - Track applications in friendly words ("Under review", "Shortlisted 🎉"). Candidates never see scores, ranks or other applicants.
+- **My Offer:** read the letter, download the PDF, accept or decline (with a reason) before the respond-by date.
+- **My Onboarding:** days to go, progress, tasks by category (upload fictional documents, fill short forms, acknowledge policies), and "Your first days" (manager, buddy, Day-1 schedule, 30-60-90 plan).
+
+**Hiring flow**
+
+```
+Applied (New) → Shortlisted → Offer drafted → Offer sent (Offered)
+   → candidate accepts → checklist + first-days plan created
+      → candidate submits tasks ⇄ HR verifies / requests changes
+      → HR saves the 30-60-90 plan → Mark as joined → Hired
+   → or candidate declines → Offer Declined
+```
 
 ## Screenshots
 
@@ -197,17 +215,40 @@ The login page also lists these. Turn that off with `SHOW_DEMO_CREDENTIALS=false
 | `skill_display_names.json` | How skills are written on screen (`rest api` → `REST API`) |
 | `status_messages.json` | The sentence a candidate sees for each status |
 
+**Offers and onboarding** (`backend/config/`)
+
+| File | What it controls |
+|---|---|
+| `offer_settings.json` | Company name, default joining/expiry offsets, probation, PDF footer |
+| `offer_letter_template.md` | The offer letter, with `{placeholders}` |
+| `pre_onboarding_tasks.json` | The checklist created on acceptance (12 tasks, due dates relative to joining) |
+| `role_task_suggestions.json` | Keyword-based task ideas used when AI is unavailable |
+| `onboarding_plan_template.json` | Day-1 schedule, after-joining tasks and the fallback 30-60-90 plan |
+
+`UPLOAD_DIR` (default `backend/uploads`, git-ignored) stores onboarding uploads; `UPLOAD_MAX_MB` (default 5) limits their size.
+
+**Where AI is used**
+
+| Feature | AI drafts | A person decides | Fallback |
+|---|---|---|---|
+| Interview questions | 3 questions | Recruiter reviews | Template questions |
+| Resume autofill | Profile fields | User checks, then saves | Keyword parsing |
+| Onboarding task ideas | Up to 3 tasks | Recruiter ticks which to add | `role_task_suggestions.json` |
+| 30-60-90 day plan | 3–4 points per stage | Recruiter edits, then saves | `onboarding_plan_template.json` |
+| Scoring, offers, CTC, status, hiring | **Never AI** | Rules and recruiters | — |
+
 ## Guardrails
 
 - **People decide.** The score is a decision-support signal; every status change is made and recorded by a recruiter.
 - **Scoring has no AI in it.** It is rule-based, deterministic and explained point by point ([SCORING.md](SCORING.md)).
 - **Fairness.** Name, email, location and gender are never scoring inputs. The scorer's input model has no such fields.
 - **Limited, checked AI.**
-  - AI only suggests interview questions and pre-fills profiles. Its output is validated, and anything invalid falls back to a non-AI version.
+  - AI only drafts: interview questions, profiles, onboarding task ideas and 30-60-90 plans. Its output is validated, anything invalid falls back to a non-AI version, and a person reviews every draft. Offer terms, CTC, statuses and hiring decisions never use AI.
   - The UI says which source was used ([AI_USAGE.md](AI_USAGE.md)).
   - Questions are sent no name, email or location.
 - **Candidate privacy.**
   - Candidates see only their own profile and application status: never scores, ranks, questions or other applicants.
   - Role checks on every endpoint (401 / 403).
 - **Demo data only.** Upload fictional resumes only: with an AI key set, resume text is sent to Google for extraction.
+- **Onboarding documents.** PDF/JPG/PNG only, checked by content (not file name), 5 MB max, visible only to recruiters. The forms never ask for bank or ID numbers. Use fictional sample documents only.
 - **No secrets in code.** Everything comes from the environment; `.env` is git-ignored.

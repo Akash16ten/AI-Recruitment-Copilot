@@ -37,3 +37,8 @@ for application in applications:
         left.caption(f"Applied on {applied}")
         right.markdown(f"### :{STATUS_COLORS.get(status, 'gray')}-badge[{STATUS_LABELS.get(status, status)}]")
         st.write(application["status_message"])
+        if status == "Offered":
+            st.page_link("pages/candidate_offer.py", label="View my offer", icon=":material/contract:")
+            st.page_link("pages/candidate_onboarding.py", label="My onboarding checklist", icon=":material/checklist:")
+        elif status == "Hired":
+            st.page_link("pages/candidate_onboarding.py", label="Your first days", icon=":material/rocket_launch:")

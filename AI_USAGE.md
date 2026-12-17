@@ -48,12 +48,38 @@ This app uses Google Gemini (`google-genai`, default model `gemini-3.5-flash-lit
 
 **Use:** **nothing is saved by this call.** A person checks and edits the draft, then clicks Save.
 
+### 3. Role-specific onboarding tasks (recruiter only)
+
+`POST /applications/{id}/onboarding/suggestions` → up to 3 extra checklist tasks for the role.
+
+**What is sent:** job title, designation, department, job description, required skills and the existing checklist titles. No candidate details.
+
+**Rules given to the model:** practical preparation only; no legal, financial, medical or personal-data requests (never bank, ID or health details); no duplicates of existing tasks.
+
+**Fallback:** keyword rules in `role_task_suggestions.json` (for example "data"/"analyst" → "Share your preferred SQL client").
+
+**Use:** **nothing is added automatically.** The recruiter ticks the ones they want; added tasks carry an "AI suggestion" badge.
+
+### 4. 30-60-90 day plan draft (recruiter only)
+
+`POST /applications/{id}/onboarding/plan/draft` → 3–4 bullet points for each of days 30, 60 and 90.
+
+**What is sent:** designation, department, job description, required skills, the skills the rule-based score found **missing**, and the reporting manager's name. No candidate name, email, score or rank.
+
+**Rules given to the model:** use only the given facts; cover the missing skills early; never mention scores or comparisons; no personal content.
+
+**Fallback:** a template from `onboarding_plan_template.json`, filled in with the role and the missing skills.
+
+**Use:** the draft fills the editor only. The recruiter edits it and clicks **Save plan**, and only then does the candidate see it (read-only). The saved plan records whether it started as an AI draft.
+
 ## Where AI is NOT used
 
 - **Scoring, evidence matching, fit labels and ranking.** These are rule-based and deterministic ([SCORING.md](SCORING.md)).
 - **Application status.** Only a recruiter changes it, and every change is recorded with who made it and when.
 - **Anything a candidate sees about their application.** Status words and messages come from `status_messages.json`.
 - **The rationale text** under each score, which is written by the rules, not by AI.
+- **Offers.** Designation, CTC, dates, terms and the letter text come from the recruiter and `offer_letter_template.md`; AI never writes or changes them.
+- **Offer, onboarding and hiring decisions.** Sending, withdrawing, verifying documents and marking someone as joined are always a person's action.
 
 ## Safety summary
 

@@ -47,6 +47,35 @@ def render_sidebar(user: dict[str, Any]) -> None:
         st.caption(f"{ROLE_LABELS.get(user['role'], '')} · {user['email']}")
         if st.button("Log out", icon=":material/logout:", width="stretch"):
             sign_out()
+        _notification_bell()
+
+
+def _notification_bell() -> None:
+    """🔔 N popover with the latest 10 notifications; clicking one marks it read and opens its page."""
+    from api_client import ApiError, my_notifications, read_all_notifications, read_notification
+
+    token = st.session_state.get("token")
+    try:
+        data = my_notifications(token)
+    except ApiError:
+        return
+    unread = data["unread"]
+    with st.popover(f"🔔 {unread}" if unread else "🔔", width="stretch", help="Notifications"):
+        if not data["items"]:
+            st.caption("No notifications yet.")
+            return
+        if unread and st.button("Mark all as read", type="tertiary", key="notif_read_all"):
+            read_all_notifications(token)
+            st.rerun()
+        for item in data["items"]:
+            when = item["created_at"][:10]
+            label = ("" if item["is_read"] else "🔵 ") + item["message"]
+            if st.button(label, key=f"notif_{item['id']}", type="tertiary", help=f"{when}"):
+                if not item["is_read"]:
+                    read_notification(token, item["id"])
+                if item["link_page"]:
+                    st.switch_page(item["link_page"])
+                st.rerun()
 
 
 def render_recruiter_notice() -> None:

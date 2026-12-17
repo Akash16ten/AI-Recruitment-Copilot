@@ -12,6 +12,7 @@ from api_client import (
     export_csv,
     generate_questions,
     get_application,
+    get_events,
     get_job_ranking,
     list_jobs,
     update_application_status,
@@ -269,6 +270,7 @@ def render_candidate_detail(application_id: int, token: str) -> None:
         tab_names.append("Offer")
     if detail["status"] in ("Offered", "Hired"):
         tab_names.append("Onboarding")
+    tab_names.append("History")
     tabs = dict(zip(tab_names, st.tabs(tab_names)))
     with tabs["Match & decision"]:
         profile_col, score_col = st.columns([1, 1])
@@ -286,6 +288,18 @@ def render_candidate_detail(application_id: int, token: str) -> None:
     if "Onboarding" in tabs:
         with tabs["Onboarding"]:
             render_onboarding_tab(detail, token)
+    with tabs["History"]:
+        render_history(application_id, token)
+
+
+def render_history(application_id: int, token: str) -> None:
+    events = call_api(get_events, token, application_id)
+    if not events:
+        st.caption("Nothing has happened on this application yet.")
+        return
+    for event in events:
+        who = f" · {event['actor_name']}" if event["actor_name"] else ""
+        st.markdown(f"**{format_time(event['created_at'])}**{who}  \n{event['message']}")
 
 
 # ---------- Compare (reuses the application detail; no new scoring) ----------
@@ -462,6 +476,11 @@ with compare_tab:
 with export_tab:
     render_export(ranking["rows"], token, job_id)
 
+focus = st.session_state.get("review_focus")  # set by the Onboarding Tracker
+if selected:
+    st.session_state.pop("review_focus", None)
+elif focus in {r["application_id"] for r in ranking["rows"]}:
+    selected = next(r for r in ranking["rows"] if r["application_id"] == focus)
 if selected:
     render_candidate_detail(selected["application_id"], token)
 else:
