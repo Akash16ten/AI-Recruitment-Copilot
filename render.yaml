@@ -3,6 +3,8 @@
 #
 # Storage: SQLite on the free plan's ephemeral disk. Data is wiped on every deploy/restart and
 # SEED_ON_STARTUP re-creates the fictional demo data, which is fine for a demo.
+# Onboarding uploads go to UPLOAD_DIR (default backend/uploads, created on startup) on the same
+# ephemeral disk. Optional: UPLOAD_MAX_MB (default 5), AI_TIMEOUT_SECONDS (default 20).
 services:
   - type: web
     name: ai-recruitment-copilot-api

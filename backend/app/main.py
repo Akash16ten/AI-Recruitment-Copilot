@@ -3,6 +3,7 @@
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -17,9 +18,19 @@ from seed.seed import seed_if_empty
 logging.basicConfig(level=logging.INFO)
 
 
+def _prepare_upload_dir() -> None:
+    """Create UPLOAD_DIR (default backend/uploads) so the first onboarding upload works."""
+    path = Path(get_settings().upload_dir)
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        logging.getLogger(__name__).warning("UPLOAD_DIR %s is not writable; onboarding uploads will fail", path)
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     Base.metadata.create_all(bind=engine)
+    _prepare_upload_dir()
     if get_settings().seed_on_startup:
         with SessionLocal() as db:
             seed_if_empty(db)
