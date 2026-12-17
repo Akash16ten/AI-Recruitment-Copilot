@@ -8,6 +8,7 @@ bcrypt==5.1.0
 google-genai==3.11.1
 pypdf==7.4.0
 python-multipart==0.0.34
+reportlab==5.1.3  # offer letter PDFs (also makes sample_data/sample_resume.pdf)
 
 # tests
 pytest==9.2.0

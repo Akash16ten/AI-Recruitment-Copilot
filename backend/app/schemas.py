@@ -1,6 +1,6 @@
 """Pydantic request/response schemas."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator
@@ -388,3 +388,80 @@ class JobFormOptions(BaseModel):
     education_levels: list[LabelledOption]
     default_weights: dict[str, int]
     criteria: dict[str, str]
+
+
+# ---------- Offers ----------
+class OfferIn(BaseModel):
+    """Recruiter's offer form. Omitted dates/probation use the defaults; omitted letter_text
+    means "render the letter from the template"."""
+
+    designation: str = Field(max_length=200)
+    department: str = Field("", max_length=100)
+    work_location: str = Field("", max_length=120)
+    annual_ctc: float
+    joining_date: date | None = None
+    offer_expiry_date: date | None = None
+    probation_months: int | None = None
+    reporting_manager: str = Field("", max_length=120)
+    additional_terms: str = Field("", max_length=5000)
+    letter_text: str | None = Field(None, max_length=50_000)
+
+
+class OfferOut(ORMModel):
+    model_config = ConfigDict(from_attributes=True, populate_by_name=True)
+
+    id: int
+    application_id: int
+    designation: str
+    department: str
+    work_location: str
+    annual_ctc: float
+    joining_date: date
+    offer_expiry_date: date
+    probation_months: int
+    reporting_manager: str
+    additional_terms: str
+    letter_text: str
+    status: str = Field(validation_alias="display_status")  # Draft|Sent|Accepted|Declined|Withdrawn|Expired
+    decline_reason: str | None
+    sent_at: datetime | None
+    responded_at: datetime | None
+    created_at: datetime
+    updated_at: datetime
+
+    @computed_field
+    @property
+    def annual_ctc_text(self) -> str:
+        from app.services.offers import format_inr
+
+        return format_inr(self.annual_ctc)
+
+
+class OfferDefaults(BaseModel):
+    designation: str
+    department: str
+    work_location: str
+    joining_date: date
+    offer_expiry_date: date
+    probation_months: int
+    reporting_manager: str
+    additional_terms: str
+
+
+class OfferPanel(BaseModel):
+    """Everything the recruiter's Offer section needs."""
+
+    offer: OfferOut | None
+    defaults: OfferDefaults
+    can_edit: bool
+    reason: str  # why it can't be edited, or a hint
+    candidate_has_login: bool
+
+
+class MyOfferOut(OfferOut):
+    job_title: str
+    company_name: str
+
+
+class DeclineRequest(BaseModel):
+    reason: str = Field("", max_length=1000)

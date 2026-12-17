@@ -16,3 +16,6 @@ secrets.toml
 .DS_Store
 .vscode/
 .idea/
+
+# Onboarding uploads (fictional documents only)
+backend/uploads/

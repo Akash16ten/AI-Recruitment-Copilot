@@ -248,3 +248,49 @@ def apply_to_job(token: str, job_id: int) -> dict[str, Any]:
 
 def list_my_applications(token: str) -> list[dict[str, Any]]:
     return _request("GET", "/me/applications", token=token)
+
+
+# ---------- Offers ----------
+def _clear_application_caches() -> None:
+    get_job_ranking.clear()
+    get_application.clear()
+    export_csv.clear()
+
+
+def get_offer_panel(token: str, application_id: int) -> dict[str, Any]:
+    """{offer (or None), defaults, can_edit, reason, candidate_has_login} for the recruiter."""
+    return _request("GET", f"/applications/{application_id}/offer", token=token)
+
+
+def save_offer(token: str, application_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    return _request("POST", f"/applications/{application_id}/offer", token=token, json=payload)
+
+
+def send_offer(token: str, application_id: int) -> dict[str, Any]:
+    result = _request("POST", f"/applications/{application_id}/offer/send", token=token)
+    _clear_application_caches()
+    return result
+
+
+def withdraw_offer(token: str, application_id: int) -> dict[str, Any]:
+    result = _request("POST", f"/applications/{application_id}/offer/withdraw", token=token)
+    _clear_application_caches()
+    return result
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def offer_pdf(token: str, application_id: int, version: str) -> bytes:
+    """The offer letter as a PDF. `version` (the offer's updated_at) keys the cache."""
+    return _request("GET", f"/applications/{application_id}/offer/pdf", token=token, raw=True).content
+
+
+def list_my_offers(token: str) -> list[dict[str, Any]]:
+    return _request("GET", "/me/offers", token=token)
+
+
+def accept_my_offer(token: str, offer_id: int) -> dict[str, Any]:
+    return _request("POST", f"/me/offers/{offer_id}/accept", token=token)
+
+
+def decline_my_offer(token: str, offer_id: int, reason: str) -> dict[str, Any]:
+    return _request("POST", f"/me/offers/{offer_id}/decline", token=token, json={"reason": reason})

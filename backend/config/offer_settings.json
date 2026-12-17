@@ -1,0 +1,7 @@
+{
+  "company_name": "AceVector (Prototype)",
+  "default_joining_offset_days": 30,
+  "default_expiry_offset_days": 7,
+  "default_probation_months": 6,
+  "pdf_footer": "Prototype document, not a legal offer."
+}

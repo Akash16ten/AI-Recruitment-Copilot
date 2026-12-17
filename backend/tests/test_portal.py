@@ -101,8 +101,9 @@ def test_my_applications_never_expose_scores(client: TestClient, candidate_heade
 
     apps = client.get("/me/applications", headers=candidate_headers).json()
     assert {a["job_title"] for a in apps} == {"Backend Engineer (Python)", "Data Analyst"}
-    assert {"Shortlisted", "New"} == {a["status"] for a in apps}
-    for path in ("/me/applications", "/me/jobs", "/me/profile"):
+    # The seeded Data Analyst application has an accepted offer (see seed_data.json "offers").
+    assert {"Shortlisted", "Offered"} == {a["status"] for a in apps}
+    for path in ("/me/applications", "/me/jobs", "/me/profile", "/me/offers"):
         body = client.get(path, headers=candidate_headers).json()
         assert not (_all_keys(body) & FORBIDDEN_KEYS), path
 

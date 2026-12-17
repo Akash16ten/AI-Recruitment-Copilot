@@ -2,5 +2,8 @@
   "New": "We've received your application and it's being reviewed.",
   "Shortlisted": "Good news! You've been shortlisted. The recruiter will be in touch about next steps.",
   "Hold": "Your application is on hold for now. We'll update you when there's news.",
-  "Rejected": "Thank you for applying. We won't be moving forward this time."
+  "Rejected": "Thank you for applying. We won't be moving forward this time.",
+  "Offered": "Offer received 🎉 Please review it",
+  "Offer Declined": "Offer declined",
+  "Hired": "Welcome aboard! 🎉"
 }

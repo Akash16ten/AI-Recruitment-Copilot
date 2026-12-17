@@ -28,6 +28,8 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-3.5-flash-lite"
     ai_timeout_seconds: int = 20
     resume_max_mb: float = 5.0
+    upload_dir: str = str(BACKEND_DIR / "uploads")  # onboarding documents (fictional only)
+    upload_max_mb: float = 5.0
     cors_origins: str = ""
     seed_on_startup: bool = True
     show_demo_credentials: bool = True

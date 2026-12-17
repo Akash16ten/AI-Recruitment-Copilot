@@ -16,9 +16,12 @@ from api_client import (
     list_jobs,
     update_application_status,
 )
+from recruiter_offer_ui import render_offer_tab
 from session_utils import render_recruiter_notice, render_sidebar, require_role, sign_out
 
-STATUSES = ["New", "Shortlisted", "Hold", "Rejected"]
+REVIEW_STATUSES = ["New", "Shortlisted", "Hold", "Rejected"]  # set by hand in "Your decision"
+OFFER_STATUSES = ["Offered", "Offer Declined", "Hired"]  # set by the offer process
+STATUSES = REVIEW_STATUSES + OFFER_STATUSES
 FIT_ICONS = {"Strong": "🟢 Strong", "Moderate": "🟡 Moderate", "Low": "🔴 Low"}
 FIT_BADGE_COLORS = {"Strong": "green", "Moderate": "orange", "Low": "red"}
 CRITERIA_HELP = {
@@ -78,11 +81,12 @@ def render_about_job(job: dict[str, Any]) -> None:
 
 
 def render_summary(rows: list[dict[str, Any]]) -> None:
-    cols = st.columns(4)
+    cols = st.columns(5)
     cols[0].metric("Total applicants", len(rows))
     cols[1].metric("Strong fits", sum(r["fit_label"] == "Strong" for r in rows))
     cols[2].metric("Shortlisted", sum(r["status"] == "Shortlisted" for r in rows))
-    cols[3].metric("Pending review (New)", sum(r["status"] == "New" for r in rows))
+    cols[3].metric("Offers out", sum(r["status"] == "Offered" for r in rows), help="Offers sent or accepted, not yet joined")
+    cols[4].metric("Pending review (New)", sum(r["status"] == "New" for r in rows))
 
 
 # ---------- Step 2: ranked table ----------
@@ -204,9 +208,13 @@ def render_decision(detail: dict[str, Any], token: str) -> None:
     current = detail["status"]
     with st.container(border=True):
         st.markdown("#### Your decision")
+        if current not in REVIEW_STATUSES:
+            st.markdown(f"Status: **{current}**")
+            st.caption("This status is managed in the Offer section.")
+            return
         pick_col, save_col = st.columns([3, 1], vertical_alignment="bottom")
         new_status = pick_col.selectbox(
-            "Status", STATUSES, index=STATUSES.index(current), key=f"status_{application_id}"
+            "Status", REVIEW_STATUSES, index=REVIEW_STATUSES.index(current), key=f"status_{application_id}"
         )
         if save_col.button("Save status", type="primary", disabled=new_status == current, width="stretch"):
             call_api(update_application_status, token, application_id, new_status)
@@ -255,15 +263,23 @@ def render_candidate_detail(application_id: int, token: str) -> None:
     detail = call_api(get_application, token, application_id)
     score = detail["score"]
     st.subheader(f"3. Review {detail['candidate']['name']}")
-    profile_col, score_col = st.columns([1, 1])
-    with profile_col:
-        render_profile(detail["candidate"])
-    with score_col:
-        render_score(score)
-    render_skill_lists(score)
-    st.info(f"**Why this score:** {score['rationale']}", icon=":material/lightbulb:")
-    render_questions(detail, token)
-    render_decision(detail, token)
+    tab_names = ["Match & decision"]
+    if detail["status"] in ("Shortlisted", *OFFER_STATUSES):
+        tab_names.append("Offer")
+    tabs = dict(zip(tab_names, st.tabs(tab_names)))
+    with tabs["Match & decision"]:
+        profile_col, score_col = st.columns([1, 1])
+        with profile_col:
+            render_profile(detail["candidate"])
+        with score_col:
+            render_score(score)
+        render_skill_lists(score)
+        st.info(f"**Why this score:** {score['rationale']}", icon=":material/lightbulb:")
+        render_questions(detail, token)
+        render_decision(detail, token)
+    if "Offer" in tabs:
+        with tabs["Offer"]:
+            render_offer_tab(detail, token)
 
 
 # ---------- Compare (reuses the application detail; no new scoring) ----------

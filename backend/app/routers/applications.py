@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.auth import require_role
 from app.database import get_db
-from app.models import Application, Role, User
+from app.models import REVIEW_STATUSES, Application, OfferStatus, Role, User
 from app.schemas import (
     ApplicationDetail,
     ApplicationOut,
@@ -16,6 +16,8 @@ from app.schemas import (
     StatusUpdate,
     StoredQuestions,
 )
+from app.config import load_json_config
+from app.services import activity
 from app.services.ai import generate_interview_questions
 from app.services.scoring import score_records
 
@@ -58,10 +60,32 @@ def update_status(
     user: User = Depends(require_recruiter),
     db: Session = Depends(get_db),
 ) -> Application:
+    """Review decisions only (New/Shortlisted/Hold/Rejected). Offer statuses come from the offer flow."""
+    if body.status not in REVIEW_STATUSES:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="This status is set automatically by the offer process.",
+        )
     application = _load_application(db, application_id)
+    offer = application.offer
+    if offer and offer.status in (OfferStatus.SENT, OfferStatus.ACCEPTED):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This candidate has an active offer. Withdraw the offer first to change their status.",
+        )
+    previous = application.status
     application.status = body.status
     application.updater = user
     application.updated_at = datetime.now(timezone.utc)
+    if previous != body.status:
+        activity.log_event(
+            db, application, "status_changed", f"Status changed from {previous.value} to {body.status.value}.", user
+        )
+        message = load_json_config("status_messages.json").get(body.status.value, "")
+        activity.notify_candidate(
+            db, application, f"Update on your application for {application.job.title}: {message}",
+            activity.PAGE_MY_APPLICATIONS,
+        )
     db.commit()
     return application
 
