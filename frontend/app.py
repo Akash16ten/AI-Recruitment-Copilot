@@ -44,15 +44,24 @@ def _server_status_and_demo_logins() -> None:
 
 
 def _demo_credentials_box() -> None:
-    if "demo_credentials" not in st.session_state:
+    """Demo logins from GET /auth/demo-credentials. Only a successful answer is cached:
+    after a failure we try again on the next rerun (or when "Load demo logins" is clicked)."""
+    credentials = st.session_state.get("demo_credentials")
+    if credentials is None:
         try:
-            st.session_state.demo_credentials = get_demo_credentials()
-        except ApiError:
-            st.session_state.demo_credentials = None
-    credentials = st.session_state.demo_credentials
+            credentials = get_demo_credentials()
+        except ApiError as err:
+            credentials = [] if err.status_code == 404 else None  # 404 = turned off on the server
+        if credentials is not None:
+            st.session_state.demo_credentials = credentials
     with st.expander("Demo credentials"):
+        if credentials is None:
+            st.caption("Couldn't load the demo logins yet. The server may still be waking up.")
+            if st.button("Load demo logins", icon=":material/refresh:", key="load_demo_logins"):
+                st.rerun(scope="fragment")
+            return
         if not credentials:
-            st.caption("Demo logins are listed in the project README.")
+            st.caption("Demo logins are turned off on this server. See the project README.")
             return
         st.caption("All accounts and data in this demo are fictional.")
         for cred in credentials:
