@@ -58,8 +58,17 @@ Applied (New) → Shortlisted → Offer drafted → Offer sent (Offered)
 
 | | URL |
 |---|---|
-| Frontend (Streamlit Community Cloud) | `https://<your-app>.streamlit.app` _(add after deploying)_ |
-| Backend API docs (Render) | `https://<your-render-service>.onrender.com/docs` _(add after deploying)_ |
+| App (Streamlit Community Cloud) | https://acevector-recruitment-copilot.streamlit.app |
+| API docs (Render) | https://ai-recruitment-copilot-api-zuuj.onrender.com/docs |
+
+**Demo logins** (fictional): recruiter `recruiter@acevector.demo` / `Recruiter@123` · candidate `candidate1@demo.com` / `Candidate@123`.
+
+**Try this:**
+- **As the recruiter:**
+  - open **Onboarding Tracker** and click Sneha's row;
+  - on the **Onboarding** tab, verify her address proof and draft a 30-60-90 plan;
+  - mark her as joined.
+- **As candidate1 (Sneha):** check **My Offer**, then **My Onboarding** (tasks and "Your first days"), and the 🔔 bell.
 
 The live demo uses fictional data that resets whenever the server restarts, and the first visit after a quiet spell can take up to a minute (see [Deployment](#deployment)).
 
@@ -71,7 +80,7 @@ The live demo uses fictional data that resets whenever the server restarts, and 
 | Backend | FastAPI, Pydantic v2, pydantic-settings, PyJWT, bcrypt |
 | Data | SQLAlchemy 2 + SQLite |
 | AI (optional) | Google Gemini via `google-genai` (default model `gemini-3.5-flash-lite`) |
-| Resumes | pypdf (reading); reportlab (dev only, makes the sample PDF) |
+| Documents | pypdf (reading resumes); reportlab (offer-letter PDFs and the sample resume) |
 | Tests | pytest + FastAPI TestClient (no network calls) |
 
 ## Architecture
@@ -183,7 +192,7 @@ The backend runs on **Render** (free plan, from the [`render.yaml`](render.yaml)
 
 The login page also lists these. Turn that off with `SHOW_DEMO_CREDENTIALS=false`.
 
-**Sample resume:** [`sample_data/sample_resume.pdf`](sample_data/sample_resume.pdf) (fictional) for trying autofill. To regenerate it: `pip install -r backend/requirements-dev.txt && python sample_data/make_sample_resume.py`.
+**Sample resume:** [`sample_data/sample_resume.pdf`](sample_data/sample_resume.pdf) (fictional) for trying autofill. To regenerate it: `pip install -r backend/requirements.txt && python sample_data/make_sample_resume.py`.
 
 ## Configuration
 
